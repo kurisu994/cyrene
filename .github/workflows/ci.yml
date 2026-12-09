@@ -1,0 +1,204 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify-skills:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Verify skill metadata and repository hygiene
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          import re
+          import sys
+
+          root = pathlib.Path(".")
+          skills_root = root / "skills"
+          skill_dirs = sorted(p for p in skills_root.iterdir() if p.is_dir())
+          assert skill_dirs, "skills/ 目录下未发现任何技能"
+
+          errors = []
+          for skill_dir in skill_dirs:
+              skill_md = skill_dir / "SKILL.md"
+              if not skill_md.is_file():
+                  errors.append(f"{skill_dir}: 缺少 SKILL.md")
+                  continue
+              text = skill_md.read_text(encoding="utf-8")
+              if not text.startswith("---\n"):
+                  errors.append(f"{skill_md}: 缺少 YAML frontmatter")
+                  continue
+              end = text.find("\n---", 3)
+              if end == -1:
+                  errors.append(f"{skill_md}: YAML frontmatter 未闭合")
+                  continue
+              fm = text[4:end]
+              name_m = re.search(r"^name:\s*['\"]?([^'\"\n]+)['\"]?\s*$", fm, re.M)
+              desc_m = re.search(r"^description:\s*(.+)$", fm, re.M)
+              if not name_m or name_m.group(1).strip() != skill_dir.name:
+                  errors.append(f"{skill_md}: frontmatter name 与目录名 {skill_dir.name} 不一致")
+              if not desc_m or not desc_m.group(1).strip():
+                  errors.append(f"{skill_md}: frontmatter description 为空")
+
+          # 检查禁止入库的垃圾文件与本机绝对路径残留
+          for p in root.rglob("*"):
+              if ".git" in p.parts:
+                  continue
+              if p.name in (".DS_Store", "__pycache__") or p.suffix == ".pyc":
+                  errors.append(f"发现禁止入库的临时文件: {p}")
+
+          for p in skills_root.rglob("*"):
+              if not p.is_file() or "vendor" in p.parts or "_vendor" in p.parts:
+                  continue
+              try:
+                  content = p.read_text(encoding="utf-8")
+              except UnicodeDecodeError:
+                  continue
+              if "/Users/" in content or "~/develop/" in content:
+                  errors.append(f"{p}: 检测到本机私有路径残留")
+
+          if errors:
+              print("\n".join(errors), file=sys.stderr)
+              sys.exit(1)
+          print(f"Verified {len(skill_dirs)} skills: {[d.name for d in skill_dirs]}")
+          PY
+
+      - name: Run ui-prototype unit tests
+        run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s skills/ui-prototype/tests -p 'test_scripts.py' -q
+
+      - name: Check ui-prototype shell and JS syntax
+        run: |
+          bash -n skills/ui-prototype/scripts/*.sh
+          node --check \
+            skills/ui-prototype/scripts/check-page.js \
+            skills/ui-prototype/assets/vendor/artifact-sdk.js \
+            skills/ui-prototype/tests/browser-smoke.js \
+            skills/ui-prototype/tests/qa-regressions.js \
+            skills/ui-prototype/tests/gallery-regressions.js
+
+      - name: Check memory-bank-generation syntax and smoke test
+        run: |
+          node --check skills/memory-bank-generation/assets/opencode-inject-memory-bank.js
+          python3 - <<'PY'
+          import ast
+          import json
+          import pathlib
+          import subprocess
+          import sys
+          import tempfile
+
+          skill_dir = pathlib.Path("skills/memory-bank-generation").resolve()
+          for py_file in sorted(skill_dir.rglob("*.py")):
+              ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))
+
+          with tempfile.TemporaryDirectory() as tmp:
+              repo = pathlib.Path(tmp)
+              (repo / "src").mkdir()
+              (repo / "src" / "app.ts").write_text("export const ok = true;\n", encoding="utf-8")
+
+              install = subprocess.run(
+                  [
+                      sys.executable,
+                      str(skill_dir / "scripts" / "install_hook.py"),
+                      str(repo),
+                      "--platforms=claude,codex,opencode,antigravity",
+                      "--skeleton",
+                  ],
+                  capture_output=True,
+                  text=True,
+                  check=True,
+              )
+              assert (repo / ".claude" / "hooks" / "inject-memory-bank.py").is_file()
+              assert (repo / ".codex" / "hooks" / "inject-memory-bank.py").is_file()
+              assert (repo / ".opencode" / "plugins" / "inject-memory-bank.js").is_file()
+              assert (repo / ".agents" / "hooks" / "inject-memory-bank.py").is_file()
+              assert (repo / ".gitattributes").is_file()
+
+              (repo / "memory-bank" / "10-app.md").write_text(
+                  "---\nname: 10-app\ndescription: App rules\npaths:\n  - \"src/**\"\n---\n# App Rules\n",
+                  encoding="utf-8",
+              )
+
+              # 1. Claude Code PostToolUse 路径触发注入校验
+              claude_payload = json.dumps(
+                  {
+                      "tool_name": "Read",
+                      "tool_input": {"file_path": str(repo / "src" / "app.ts")},
+                      "cwd": str(repo),
+                      "session_id": "ci-claude",
+                      "hook_event_name": "PostToolUse",
+                  }
+              )
+              res = subprocess.run(
+                  [sys.executable, str(repo / ".claude" / "hooks" / "inject-memory-bank.py")],
+                  input=claude_payload,
+                  capture_output=True,
+                  text=True,
+                  check=True,
+              )
+              out = json.loads(res.stdout)
+              assert "10-app.md" in out["hookSpecificOutput"]["additionalContext"]
+
+              # 2. Antigravity PostToolUse 暂存 + PreInvocation 注入校验
+              agy_post = json.dumps(
+                  {
+                      "hookEventName": "PostToolUse",
+                      "conversationId": "ci-agy",
+                      "cwd": str(repo),
+                      "toolCall": {
+                          "id": "1",
+                          "name": "read_file",
+                          "args": {"Path": str(repo / "src" / "app.ts")},
+                      },
+                  }
+              )
+              subprocess.run(
+                  [sys.executable, str(repo / ".agents" / "hooks" / "inject-memory-bank.py")],
+                  input=agy_post,
+                  capture_output=True,
+                  text=True,
+                  check=True,
+              )
+              agy_pre = json.dumps(
+                  {
+                      "hookEventName": "PreInvocation",
+                      "conversationId": "ci-agy",
+                      "cwd": str(repo),
+                  }
+              )
+              res_pre = subprocess.run(
+                  [sys.executable, str(repo / ".agents" / "hooks" / "inject-memory-bank.py")],
+                  input=agy_pre,
+                  capture_output=True,
+                  text=True,
+                  check=True,
+              )
+              pre_out = json.loads(res_pre.stdout)
+              assert "10-app.md" in pre_out["injectSteps"][0]["systemMessage"]["systemMessage"]
+
+              # 3. migrate_legacy.py 基础可执行性校验
+              subprocess.run(
+                  [sys.executable, str(skill_dir / "scripts" / "migrate_legacy.py"), str(repo), "--plan"],
+                  capture_output=True,
+                  text=True,
+                  check=True,
+              )
+
+          print("memory-bank-generation smoke tests passed.")
+          PY

@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-kind="wireframe">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>线稿示例 · 数据看板</title>
+<meta name="description" content="纯灰阶低保真看板线稿模板：语义导航、周期筛选、指标结构与趋势占位，聚焦信息层级与窄屏重组。">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  :root {
+    color-scheme: light;
+    --bg: #f7f7f7;
+    --surface: #ffffff;
+    --soft: #efefef;
+    --subtle: #e5e5e5;
+    --line: #d4d4d4;
+    --line-strong: #9e9e9e;
+    --fg: #171717;
+    --fg-secondary: #404040;
+    --muted: #666666;
+    --ink-inverse: #ffffff;
+    --radius: 10px;
+    --control-radius: 8px;
+    --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Segoe UI", sans-serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font: 14px/1.6 var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-underline-offset: 4px; }
+  button, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 236px minmax(0, 1fr);
+    min-height: 100vh;
+  }
+
+  /* 左侧导航栏 */
+  aside {
+    background: var(--surface);
+    border-right: 1px solid var(--line);
+    padding: 28px 18px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .brand-block { display: grid; gap: 6px; padding: 0 8px; }
+  .brand-mark {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: -0.01em;
+    margin: 0;
+  }
+  .brand-box {
+    width: 22px;
+    height: 22px;
+    border-radius: 5px;
+    border: 1.5px solid var(--fg);
+    background: var(--soft);
+    display: inline-grid;
+    place-items: center;
+    font: 700 11px/1 var(--font-mono);
+    flex: none;
+  }
+  .brand-sub { color: var(--muted); font-size: 12px; margin: 0; }
+  .nav-group-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    padding: 0 10px;
+    margin: 0 0 8px;
+  }
+  nav { display: grid; gap: 4px; }
+  nav a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 40px;
+    padding: 8px 12px;
+    border: 1px solid transparent;
+    border-radius: var(--control-radius);
+    text-decoration: none;
+    color: var(--fg-secondary);
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+  nav a:hover { background: var(--soft); color: var(--fg); }
+  nav a:active { background: var(--subtle); }
+  nav a[aria-current="location"] {
+    background: var(--soft);
+    border-color: var(--line);
+    color: var(--fg);
+    font-weight: 600;
+  }
+  .nav-code { font: 500 11px/1 var(--font-mono); color: var(--muted); }
+  .aside-meta {
+    margin-top: auto;
+    padding: 14px 12px;
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--control-radius);
+    background: var(--bg);
+    font-size: 12px;
+    color: var(--muted);
+    display: grid;
+    gap: 4px;
+  }
+  .aside-meta strong { color: var(--fg); font-weight: 600; }
+
+  /* 主内容区域 */
+  main {
+    min-width: 0;
+    width: 100%;
+    max-width: 1140px;
+    padding: 36px 40px 56px;
+  }
+  .page-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 24px;
+  }
+  .eyebrow {
+    font: 600 11px/1.4 var(--font-mono);
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin: 0 0 8px;
+  }
+  h1 {
+    font-size: 28px;
+    line-height: 1.25;
+    letter-spacing: -0.025em;
+    margin: 0 0 6px;
+  }
+  h2 { font-size: 16px; line-height: 1.4; letter-spacing: -0.01em; margin: 0; }
+  p { margin: 0; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .head-pills { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--fg-secondary);
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .pill-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--fg-secondary);
+    flex: none;
+  }
+  .pill-solid {
+    background: var(--fg);
+    border-color: var(--fg);
+    color: var(--ink-inverse);
+  }
+
+  /* 筛选工具栏 */
+  .toolbar-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    margin-bottom: 28px;
+  }
+  .toolbar {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 12px 16px;
+  }
+  .control { display: grid; gap: 6px; min-width: 0; }
+  .control label { font-size: 12px; font-weight: 600; color: var(--fg-secondary); }
+  select, button {
+    min-height: 44px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--control-radius);
+    background: var(--surface);
+    padding: 8px 14px;
+  }
+  select { min-width: 156px; max-width: 100%; }
+  select:hover { border-color: var(--fg); }
+  button { cursor: pointer; font-weight: 500; transition: background-color 0.15s ease, border-color 0.15s ease; }
+  button:hover { background: var(--soft); border-color: var(--fg); }
+  button:active { background: var(--subtle); }
+  button.primary-btn {
+    background: var(--fg);
+    border-color: var(--fg);
+    color: var(--ink-inverse);
+    padding: 8px 18px;
+  }
+  button.primary-btn:hover { background: #333333; border-color: #333333; }
+  button.primary-btn:active { background: #000000; }
+  #filter-status {
+    flex-basis: 100%;
+    padding-top: 10px;
+    margin-top: 2px;
+    border-top: 1px dashed var(--line);
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  /* 区块与指标卡 */
+  section { scroll-margin-top: 24px; margin-bottom: 28px; }
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    margin-bottom: 14px;
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .card, .panel {
+    min-width: 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+  .card { display: grid; gap: 12px; }
+  .card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .card h3 {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--fg-secondary);
+    margin: 0;
+  }
+  .tag-mini {
+    font: 500 11px/1.3 var(--font-mono);
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .metric-placeholder {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+  .metric-value {
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--fg);
+  }
+  .metric-unit { font-size: 12px; color: var(--muted); }
+  .sk-group { display: grid; gap: 7px; }
+  .sk { background: var(--soft); border-radius: 3px; }
+  .sk-bar { width: 100%; height: 6px; border: 1px solid var(--subtle); }
+  .sk-fill { height: 100%; background: #c2c2c2; border-radius: 2px; }
+  .card-foot { font-size: 12px; color: var(--muted); }
+
+  /* 趋势占位面板 */
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    margin-bottom: 18px;
+  }
+  .legend-row { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--muted); }
+  .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+  .swatch-hatch {
+    width: 14px;
+    height: 10px;
+    border: 1px solid var(--line-strong);
+    background: repeating-linear-gradient(45deg, #d4d4d4, #d4d4d4 3px, #f2f2f2 3px, #f2f2f2 6px);
+  }
+  .swatch-solid {
+    width: 14px;
+    height: 2px;
+    background: var(--fg-secondary);
+  }
+  figure { margin: 0; }
+  .chart-frame {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 10px;
+    align-items: stretch;
+  }
+  .y-axis {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding-bottom: 26px;
+    font: 500 11px/1 var(--font-mono);
+    color: var(--muted);
+    text-align: right;
+  }
+  .chart-body { min-width: 0; display: grid; gap: 8px; }
+  .chart {
+    height: 204px;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    align-items: end;
+    gap: 14px;
+    padding: 16px 14px 0;
+    border-left: 1.5px solid var(--line-strong);
+    border-bottom: 1.5px solid var(--line-strong);
+    background: repeating-linear-gradient(
+      to top,
+      transparent 0,
+      transparent 49px,
+      #ececec 49px,
+      #ececec 50px
+    );
+  }
+  .bar {
+    width: 100%;
+    min-width: 0;
+    border: 1px solid var(--line-strong);
+    border-bottom: 0;
+    border-radius: 4px 4px 0 0;
+    background: repeating-linear-gradient(
+      45deg,
+      #d6d6d6,
+      #d6d6d6 4px,
+      #f0f0f0 4px,
+      #f0f0f0 8px
+    );
+    transition: height 0.2s ease;
+  }
+  .x-axis {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 14px;
+    padding: 0 14px;
+    font: 500 11px/1.2 var(--font-mono);
+    color: var(--muted);
+    text-align: center;
+  }
+  figcaption { margin-top: 14px; font-size: 12.5px; color: var(--muted); }
+
+  /* 记录列表 */
+  .records-panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+  .records-list { list-style: none; padding: 0; margin: 14px 0 0; }
+  .records-list li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px 20px;
+    padding: 14px 0;
+    border-top: 1px solid var(--line);
+  }
+  .records-list li:first-child { border-top: 1px solid var(--line); }
+  .record-main { display: grid; gap: 4px; min-width: 0; }
+  .record-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .record-title { font-weight: 600; color: var(--fg); }
+  .record-meta { font-size: 12.5px; color: var(--muted); }
+  .record-side { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: flex-end; }
+
+  footer {
+    margin-top: 12px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 16px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  @media (max-width: 1020px) {
+    .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    main { padding: 28px 24px 44px; }
+  }
+  @media (max-width: 720px) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    aside {
+      border-right: 0;
+      border-bottom: 1px solid var(--line);
+      padding: 16px 20px;
+      gap: 14px;
+    }
+    .brand-block { padding: 0; }
+    .nav-group-label, .aside-meta { display: none; }
+    nav { display: flex; flex-wrap: wrap; gap: 6px; }
+    nav a { min-height: 40px; padding: 8px 12px; }
+    .nav-code { display: none; }
+    main { padding: 22px 18px 40px; }
+    h1 { font-size: 24px; }
+    .toolbar-card, .card, .panel, .records-panel { padding: 16px; }
+    .control { flex: 1 1 140px; }
+    select { width: 100%; min-width: 0; }
+    button.primary-btn { width: 100%; }
+    .chart-frame { grid-template-columns: minmax(0, 1fr); }
+    .y-axis { display: none; }
+    .chart { gap: 8px; padding: 12px 8px 0; height: 176px; }
+    .x-axis { gap: 8px; padding: 0 8px; }
+    .records-list li { grid-template-columns: minmax(0, 1fr); }
+    .record-side { justify-content: flex-start; }
+  }
+  @media (max-width: 460px) {
+    .cards { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <div class="brand-block">
+      <p class="brand-mark"><span class="brand-box" aria-hidden="true">W</span>示例工作区</p>
+      <p class="brand-sub">信息架构 · 低保真线稿</p>
+    </div>
+    <div>
+      <p class="nav-group-label">结构区块</p>
+      <nav aria-label="看板区块导航">
+        <a href="#overview" aria-current="location"><span>数据概览</span><span class="nav-code">01</span></a>
+        <a href="#trend"><span>趋势占位</span><span class="nav-code">02</span></a>
+        <a href="#records"><span>最近记录</span><span class="nav-code">03</span></a>
+      </nav>
+    </div>
+    <div class="aside-meta">
+      <strong>线稿评审焦点</strong>
+      <span>优先确认字段归组、筛选路径与移动端折叠顺序，视觉色板留待高保真阶段。</span>
+    </div>
+  </aside>
+
+  <main>
+    <header class="page-head">
+      <div>
+        <p class="eyebrow">WIREFRAME / DASHBOARD STRUCTURE</p>
+        <h1>数据看板</h1>
+        <p class="muted">灰阶结构草稿 · 验证指标分组、筛选交互与窄屏信息层级</p>
+      </div>
+      <div class="head-pills">
+        <span class="pill"><span class="pill-dot" aria-hidden="true"></span>低保真线稿</span>
+        <span class="pill pill-solid">Mock 结构</span>
+      </div>
+    </header>
+
+    <div class="toolbar-card">
+      <div class="toolbar" role="group" aria-label="看板筛选条件">
+        <div class="control">
+          <label for="period">时间范围</label>
+          <select id="period">
+            <option value="week">最近 7 天</option>
+            <option value="month">最近 30 天</option>
+          </select>
+        </div>
+        <div class="control">
+          <label for="segment">业务视角</label>
+          <select id="segment">
+            <option value="all">全部环节</option>
+            <option value="core">核心主路径</option>
+            <option value="queue">待处理队列</option>
+          </select>
+        </div>
+        <button type="button" id="apply" class="primary-btn">应用筛选</button>
+        <p id="filter-status" role="status" aria-live="polite">默认展示「最近 7 天 · 全部环节」（本地演示，未查询服务器）。</p>
+      </div>
+    </div>
+
+    <section id="overview" aria-labelledby="overview-title">
+      <div class="section-head">
+        <h2 id="overview-title">核心指标概览</h2>
+        <span class="muted">4 项一级指标位 · 具体计算口径待确认</span>
+      </div>
+      <div class="cards">
+        <article class="card">
+          <div class="card-top"><h3>访问量</h3><span class="tag-mini">待接口径</span></div>
+          <div class="metric-placeholder"><span class="metric-value">--</span><span class="metric-unit">次 / 周期</span></div>
+          <div class="sk-group" aria-hidden="true"><div class="sk sk-bar"><div class="sk-fill" style="width: 68%;"></div></div></div>
+          <p class="card-foot">对比上周期变化率占位</p>
+        </article>
+        <article class="card">
+          <div class="card-top"><h3>任务量</h3><span class="tag-mini">待接口径</span></div>
+          <div class="metric-placeholder"><span class="metric-value">--</span><span class="metric-unit">项 / 周期</span></div>
+          <div class="sk-group" aria-hidden="true"><div class="sk sk-bar"><div class="sk-fill" style="width: 54%;"></div></div></div>
+          <p class="card-foot">含新建与流转中条目</p>
+        </article>
+        <article class="card">
+          <div class="card-top"><h3>完成率</h3><span class="tag-mini">待接口径</span></div>
+          <div class="metric-placeholder"><span class="metric-value">--%</span><span class="metric-unit">目标待定</span></div>
+          <div class="sk-group" aria-hidden="true"><div class="sk sk-bar"><div class="sk-fill" style="width: 82%;"></div></div></div>
+          <p class="card-foot">需确认分子分母统计窗口</p>
+        </article>
+        <article class="card">
+          <div class="card-top"><h3>平均处理时长</h3><span class="tag-mini">待接口径</span></div>
+          <div class="metric-placeholder"><span class="metric-value">--</span><span class="metric-unit">小时</span></div>
+          <div class="sk-group" aria-hidden="true"><div class="sk sk-bar"><div class="sk-fill" style="width: 41%;"></div></div></div>
+          <p class="card-foot">按工作时段或自然日计算</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="trend" class="panel" aria-labelledby="trend-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="trend-title">周期趋势区域</h2>
+          <p class="muted">图表空间与图例排布示意 · 非真实统计序列</p>
+        </div>
+        <div class="legend-row" aria-hidden="true">
+          <span class="legend-item"><span class="swatch-hatch"></span>周期分布占位</span>
+          <span class="legend-item"><span class="swatch-solid"></span>基准线位置</span>
+        </div>
+      </div>
+      <figure>
+        <div class="chart-frame">
+          <div class="y-axis" aria-hidden="true">
+            <span>高</span>
+            <span>中</span>
+            <span>低</span>
+            <span>0</span>
+          </div>
+          <div class="chart-body">
+            <div class="chart" id="wireframe-chart" aria-hidden="true">
+              <div class="bar" style="height: 46%;"></div>
+              <div class="bar" style="height: 68%;"></div>
+              <div class="bar" style="height: 38%;"></div>
+              <div class="bar" style="height: 86%;"></div>
+              <div class="bar" style="height: 62%;"></div>
+              <div class="bar" style="height: 76%;"></div>
+              <div class="bar" style="height: 52%;"></div>
+            </div>
+            <div class="x-axis" id="chart-labels" aria-hidden="true">
+              <span>D1</span><span>D2</span><span>D3</span><span>D4</span><span>D5</span><span>D6</span><span>D7</span>
+            </div>
+          </div>
+        </div>
+        <figcaption>灰色斜纹柱仅示意图表占位比例与筛选联动节奏，不代表真实指标数值。</figcaption>
+      </figure>
+    </section>
+
+    <section id="records" class="records-panel" aria-labelledby="records-title">
+      <div class="section-head">
+        <h2 id="records-title">最近记录列表</h2>
+        <span class="muted">主信息左对齐 · 状态与时间右对齐</span>
+      </div>
+      <ul class="records-list">
+        <li>
+          <div class="record-main">
+            <div class="record-title-row">
+              <span class="tag-mini">流转</span>
+              <span class="record-title">示例任务条目 A · 审批节点字段占位</span>
+            </div>
+            <p class="record-meta">负责人占位 · 所属模块待替换 · 说明摘要单行或双行排布</p>
+          </div>
+          <div class="record-side">
+            <span class="pill">处理中</span>
+            <span class="muted">更新时间待提供</span>
+          </div>
+        </li>
+        <li>
+          <div class="record-main">
+            <div class="record-title-row">
+              <span class="tag-mini">复核</span>
+              <span class="record-title">示例任务条目 B · 异常提醒字段占位</span>
+            </div>
+            <p class="record-meta">负责人占位 · 优先级规则待确认 · 点击进入详情抽屉</p>
+          </div>
+          <div class="record-side">
+            <span class="pill">待确认</span>
+            <span class="muted">更新时间待提供</span>
+          </div>
+        </li>
+        <li>
+          <div class="record-main">
+            <div class="record-title-row">
+              <span class="tag-mini">归档</span>
+              <span class="record-title">示例任务条目 C · 完成回执字段占位</span>
+            </div>
+            <p class="record-meta">负责人占位 · 归档操作入口位置待评审</p>
+          </div>
+          <div class="record-side">
+            <span class="pill">已完成</span>
+            <span class="muted">更新时间待提供</span>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <footer>
+      <span>状态：信息架构线稿示例 · 所有数据均为结构占位</span>
+      <span>评审建议：确认字段优先级与窄屏重组后，再进入高保真视觉设计</span>
+    </footer>
+  </main>
+</div>
+
+<script src="/_vendor/artifact-sdk.js"></script>
+<script>
+  (() => {
+    const periodEl = document.getElementById('period');
+    const segmentEl = document.getElementById('segment');
+    const applyBtn = document.getElementById('apply');
+    const statusEl = document.getElementById('filter-status');
+    const bars = [...document.querySelectorAll('#wireframe-chart .bar')];
+    const labels = [...document.querySelectorAll('#chart-labels span')];
+
+    // 不同筛选组合对应的占位高度序列，仅用于演示筛选反馈节奏。
+    const patterns = {
+      week: {
+        heights: [46, 68, 38, 86, 62, 76, 52],
+        ticks: ['D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7'],
+      },
+      month: {
+        heights: [58, 72, 64, 48, 82, 90, 68],
+        ticks: ['W1', 'W2', 'W3', 'W4', 'W5', 'W6', 'W7'],
+      },
+    };
+
+    applyBtn.addEventListener('click', () => {
+      const periodValue = periodEl.value;
+      const periodLabel = periodEl.selectedOptions[0].textContent;
+      const segmentLabel = segmentEl.selectedOptions[0].textContent;
+      const preset = patterns[periodValue] || patterns.week;
+      const offset = segmentEl.value === 'core' ? 6 : segmentEl.value === 'queue' ? -8 : 0;
+
+      bars.forEach((bar, index) => {
+        const nextHeight = Math.max(20, Math.min(94, preset.heights[index] + offset));
+        bar.style.height = `${nextHeight}%`;
+      });
+      labels.forEach((tick, index) => {
+        tick.textContent = preset.ticks[index];
+      });
+
+      statusEl.textContent = `已应用筛选：「${periodLabel} · ${segmentLabel}」（本地演示）。图表仍为灰阶占位，未查询服务器。`;
+
+      if (window.ArtifactStorage && typeof window.ArtifactStorage.set === 'function') {
+        window.ArtifactStorage.set('wireframeFilter', { period: periodValue, segment: segmentEl.value });
+      }
+    });
+
+    const navLinks = [...document.querySelectorAll('nav a')];
+    navLinks.forEach(link => {
+      link.addEventListener('click', () => {
+        navLinks.forEach(item => item.removeAttribute('aria-current'));
+        link.setAttribute('aria-current', 'location');
+      });
+    });
+
+    window.ArtifactControls?.define([
+      { name: '--radius', label: '区块圆角', type: 'range', min: 0, max: 18, step: 2, unit: 'px' },
+      { name: '--control-radius', label: '控件圆角', type: 'range', min: 0, max: 14, step: 2, unit: 'px' },
+    ]);
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-kind="doc">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>文档示例 · 方案评审记录</title>
+<meta name="description" content="出版级方案评审文档模板：项目元信息、目录索引、方案双栏对比、证据占位表与待定行动清单，支持打印导出。">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  :root {
+    color-scheme: light;
+    --page-bg: #f6f4ef;
+    --paper: #ffffff;
+    --soft: #f4f1ea;
+    --fg: #211f1b;
+    --fg-secondary: #3f3b35;
+    --muted: #6c665d;
+    --line: #e2ddd4;
+    --line-strong: #ccc5b8;
+    --accent: #9a4a24;
+    --accent-soft: #f9ede6;
+    --link: #24578a;
+    --radius: 12px;
+    --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Segoe UI", sans-serif;
+    --font-serif: "Songti SC", "Noto Serif SC", Georgia, "Times New Roman", serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --page-bg: #141311;
+      --paper: #1c1b18;
+      --soft: #25231f;
+      --fg: #f0ece5;
+      --fg-secondary: #d5cfc5;
+      --muted: #a69f94;
+      --line: #36332d;
+      --line-strong: #4c473f;
+      --accent: #e8a47c;
+      --accent-soft: #2e221b;
+      --link: #8ec0f0;
+    }
+  }
+
+  body {
+    margin: 0;
+    padding: 40px 24px 72px;
+    background: var(--page-bg);
+    color: var(--fg);
+    font: 15px/1.8 var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  .doc {
+    max-width: 820px;
+    min-width: 0;
+    margin: 0 auto;
+    padding: 52px 56px 56px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    box-shadow: 0 1px 2px rgba(24, 21, 16, 0.04), 0 12px 32px rgba(24, 21, 16, 0.05);
+    overflow-wrap: anywhere;
+  }
+
+  /* 顶部报头与胶囊状态 */
+  .doc-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    margin-bottom: 16px;
+  }
+  .eyebrow {
+    font: 700 11px/1.4 var(--font-mono);
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    margin: 0;
+  }
+  .status-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid var(--line);
+    background: var(--soft);
+    color: var(--fg-secondary);
+    white-space: nowrap;
+  }
+  .pill-accent {
+    background: var(--accent-soft);
+    border-color: color-mix(in srgb, var(--accent) 30%, var(--line));
+    color: var(--accent);
+  }
+  .pill-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+  h1 {
+    font-family: var(--font-serif);
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+    margin: 0 0 14px;
+  }
+  .lede {
+    color: var(--muted);
+    font-size: 15.5px;
+    line-height: 1.75;
+    margin: 0 0 28px;
+    max-width: 66ch;
+  }
+
+  /* 4 格元信息栏 */
+  .meta {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px 20px;
+    padding: 18px 20px;
+    margin: 0;
+    background: var(--soft);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+  .meta div { min-width: 0; }
+  .meta dt {
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    color: var(--muted);
+    margin-bottom: 3px;
+  }
+  .meta dd {
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--fg);
+  }
+
+  /* 目录锚点导航 */
+  nav.toc {
+    margin: 24px 0 8px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+  }
+  nav.toc a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--soft);
+    color: var(--fg-secondary);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 500;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  nav.toc a:hover { background: var(--accent-soft); color: var(--accent); }
+  nav.toc a[aria-current="location"] { background: var(--accent); color: #ffffff; }
+  .toc-num { font: 600 11px/1 var(--font-mono); opacity: 0.78; }
+
+  a { color: var(--link); text-underline-offset: 4px; }
+  a:hover { text-decoration-thickness: 2px; }
+  :focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
+
+  /* 正文层级 */
+  section { margin-top: 36px; scroll-margin-top: 24px; }
+  .sec-kicker {
+    font: 600 11px/1.2 var(--font-mono);
+    letter-spacing: 0.06em;
+    color: var(--accent);
+    margin: 0 0 4px;
+  }
+  h2 {
+    font-size: 21px;
+    line-height: 1.4;
+    letter-spacing: -0.015em;
+    margin: 0 0 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  h3 { font-size: 15.5px; line-height: 1.45; margin: 0 0 10px; }
+  p { margin: 0 0 14px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  ul, ol { padding-left: 22px; margin: 0 0 16px; }
+  li { margin: 6px 0; }
+
+  /* 背景与方案对比双栏卡 */
+  .compare-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin: 18px 0 20px;
+  }
+  .card {
+    min-width: 0;
+    padding: 20px 22px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--soft);
+  }
+  .card.recommended {
+    background: var(--paper);
+    border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+    box-shadow: inset 0 3px 0 var(--accent);
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .card-head h3 { margin: 0; }
+  .card ul { margin-bottom: 0; padding-left: 18px; font-size: 14px; }
+  .card p:last-child { margin-bottom: 0; }
+
+  /* 引用与结论标注条 */
+  .callout {
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    background: var(--soft);
+    padding: 14px 18px;
+    margin: 18px 0;
+    font-size: 14px;
+  }
+  .callout p:last-child { margin-bottom: 0; }
+
+  /* 响应式可键盘横向滚动表格 */
+  .scroll-hint { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  .tablewrap {
+    max-width: 100%;
+    overflow-x: auto;
+    margin-bottom: 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--paper);
+  }
+  .tablewrap:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+  table {
+    width: 100%;
+    min-width: 580px;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    overflow-wrap: normal;
+    font-variant-numeric: tabular-nums;
+  }
+  caption {
+    text-align: left;
+    padding: 12px 16px;
+    font-weight: 600;
+    font-size: 13px;
+    background: var(--soft);
+    border-bottom: 1px solid var(--line);
+  }
+  th, td {
+    text-align: left;
+    padding: 12px 16px;
+    border-top: 1px solid var(--line);
+    vertical-align: top;
+  }
+  thead th {
+    border-top: 0;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--muted);
+    background: color-mix(in srgb, var(--soft) 55%, var(--paper));
+  }
+  tbody th { font-weight: 600; color: var(--fg); }
+  .cell-pending {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--soft);
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  /* 行动项列表 */
+  .action-list {
+    list-style: none;
+    padding: 0;
+    margin: 16px 0 20px;
+    display: grid;
+    gap: 10px;
+  }
+  .action-list li {
+    margin: 0;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--paper);
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+  }
+  .step-num {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font: 700 12px/24px var(--font-mono);
+    text-align: center;
+  }
+
+  .foot {
+    margin-top: 44px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 20px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .foot p { margin: 0; }
+
+  @media (max-width: 780px) {
+    body { padding: 20px 14px 48px; }
+    .doc { padding: 28px 22px 36px; border-radius: 12px; }
+    h1 { font-size: 26px; }
+    .meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .compare-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 480px) {
+    .meta { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; }
+  }
+
+  /* 出版级打印与 PDF 导出样式 */
+  @media print {
+    @page { size: A4; margin: 16mm 14mm; }
+    body {
+      padding: 0;
+      background: #ffffff;
+      color: #111111;
+      font-size: 11pt;
+      line-height: 1.65;
+    }
+    .doc {
+      max-width: none;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      background: #ffffff;
+    }
+    nav.toc, .scroll-hint { display: none; }
+    .meta, .card, .callout, .action-list li, .tablewrap {
+      break-inside: avoid;
+      page-break-inside: avoid;
+      box-shadow: none;
+    }
+    h2, h3 { break-after: avoid; page-break-after: avoid; }
+    .tablewrap { overflow: visible; border-color: #cccccc; }
+    table { min-width: 0; font-size: 9.5pt; }
+    a { color: #111111; text-decoration: none; }
+  }
+</style>
+</head>
+<body>
+<main class="doc">
+  <header>
+    <div class="doc-top">
+      <p class="eyebrow">DESIGN &amp; ARCHITECTURE REVIEW · 方案评审记录</p>
+      <div class="status-pills">
+        <span class="pill pill-accent"><span class="pill-dot" aria-hidden="true"></span>待评审草案</span>
+        <span class="pill">v0.1 · 待补充事实</span>
+      </div>
+    </div>
+    <h1>[待填写] 方案评审记录</h1>
+    <p class="lede">系统梳理业务问题、范围边界、方案对比与证据口径，供设计、研发与产品在同一份文档内对齐判断依据。</p>
+
+    <dl class="meta">
+      <div><dt>项目 / 范围</dt><dd>[待填写]</dd></div>
+      <div><dt>记录日期</dt><dd>[待填写]</dd></div>
+      <div><dt>文档负责人</dt><dd>[待填写]</dd></div>
+      <div><dt>评审状态</dt><dd>待安排，尚无评审结论</dd></div>
+    </dl>
+  </header>
+
+  <nav class="toc" aria-label="文档目录">
+    <a href="#context" aria-current="location"><span class="toc-num">01</span>背景与目标</a>
+    <a href="#proposal"><span class="toc-num">02</span>方案对比</a>
+    <a href="#evidence"><span class="toc-num">03</span>证据与数据</a>
+    <a href="#questions"><span class="toc-num">04</span>待定与行动</a>
+  </nav>
+
+  <section id="context" aria-labelledby="context-title">
+    <p class="sec-kicker">SECTION 01</p>
+    <h2 id="context-title">一、背景与目标</h2>
+    <p><strong>核心问题：</strong>[待填写：哪类用户在什么高频场景下遇到阻碍，目前已有何种可核实的反馈或工单来源。]</p>
+
+    <div class="compare-grid">
+      <div class="card">
+        <div class="card-head">
+          <h3>本次纳入范围</h3>
+          <span class="pill">In Scope</span>
+        </div>
+        <ul>
+          <li>[待填写：本次重点改造的页面、交互路径或组件边界。]</li>
+          <li>[待填写：需要同步验收的设备视口与异常状态。]</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h3>明确不包含</h3>
+          <span class="pill">Out of Scope</span>
+        </div>
+        <ul>
+          <li>[待填写：本期不触碰的后端协议、历史模块或低频入口。]</li>
+          <li>[待填写：留待下阶段再评估的扩展需求。]</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="callout">
+      <p><strong>目标表述约定：</strong>例如「让常用设置项更易查找」。是否形成改善须先定义观察方法与验收口径，在拿到真实数据前不将其写成既定结论。</p>
+    </div>
+  </section>
+
+  <section id="proposal" aria-labelledby="proposal-title">
+    <p class="sec-kicker">SECTION 02</p>
+    <h2 id="proposal-title">二、方案对比</h2>
+    <p>将现状基线与候选方案并置对比，明确结构收益、改造成本与回退边界。</p>
+
+    <div class="compare-grid">
+      <article class="card">
+        <div class="card-head">
+          <h3>当前方案（基准）</h3>
+          <span class="pill">现状</span>
+        </div>
+        <ul>
+          <li><strong>信息结构：</strong>[待填写：现有导航层级与分组方式。]</li>
+          <li><strong>交互体验：</strong>[待填写：已知摩擦点与报错反馈短板。]</li>
+          <li><strong>保留优势：</strong>[待填写：老用户已习惯的操作肌肉记忆。]</li>
+        </ul>
+      </article>
+      <article class="card recommended">
+        <div class="card-head">
+          <h3>候选方案（待评审）</h3>
+          <span class="pill pill-accent">拟推荐</span>
+        </div>
+        <ul>
+          <li><strong>信息结构：</strong>[待填写：新的分组原则与主任务入口。]</li>
+          <li><strong>交互边界：</strong>[待填写：默认、编辑、取消、错误与窄屏态。]</li>
+          <li><strong>取舍与风险：</strong>[待填写：收益假设、迁移成本与替代方案。]</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <section id="evidence" aria-labelledby="evidence-title">
+    <p class="sec-kicker">SECTION 03</p>
+    <h2 id="evidence-title">三、证据与数据</h2>
+    <p>当前尚未补充调研或可用性测试记录。下表仅预留待采样的观察维度与数据口径，不代表已开展测试，也不做任何效果幅度推断。</p>
+    <p id="table-help" class="scroll-hint">表格支持局部横向滚动：窄屏可左右滑动，键盘聚焦区域后可使用左右方向键浏览。</p>
+    <div class="tablewrap" role="region" aria-label="待提供的评估数据表，可横向滚动" aria-describedby="table-help" tabindex="0">
+      <table>
+        <caption>评估数据占位表 · 全部待提供</caption>
+        <thead>
+          <tr>
+            <th scope="col">观察维度（示例）</th>
+            <th scope="col">当前方案</th>
+            <th scope="col">候选方案</th>
+            <th scope="col">来源与统计口径</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">查找目标设置的耗时</th>
+            <td><span class="cell-pending">待提供</span></td>
+            <td><span class="cell-pending">待提供</span></td>
+            <td><span class="cell-pending">待提供</span></td>
+          </tr>
+          <tr>
+            <th scope="row">主路径任务完成情况</th>
+            <td><span class="cell-pending">待提供</span></td>
+            <td><span class="cell-pending">待提供</span></td>
+            <td><span class="cell-pending">待提供</span></td>
+          </tr>
+          <tr>
+            <th scope="row">误操作与校验错误类型</th>
+            <td><span class="cell-pending">待提供</span></td>
+            <td><span class="cell-pending">待提供</span></td>
+            <td><span class="cell-pending">待提供</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted">采样日期、受试对象范围、任务脚本与原始记录：[待提供]。在取得可核实来源前，不填入「提升」「通过」等断言。</p>
+  </section>
+
+  <section id="questions" aria-labelledby="questions-title">
+    <p class="sec-kicker">SECTION 04</p>
+    <h2 id="questions-title">四、待定项与后续行动</h2>
+    <ol class="action-list">
+      <li>
+        <span class="step-num" aria-hidden="true">1</span>
+        <div><strong>待拍板决策：</strong>[待填写：开放争议点、候选方向与最终决策负责人。]</div>
+      </li>
+      <li>
+        <span class="step-num" aria-hidden="true">2</span>
+        <div><strong>待补充验证：</strong>[待填写：计划采用的验证方法、验收阈值与时间安排。]</div>
+      </li>
+      <li>
+        <span class="step-num" aria-hidden="true">3</span>
+        <div><strong>跨端与研发依赖：</strong>[待填写：接口协议、组件库升级或埋点前置条件。]</div>
+      </li>
+    </ol>
+    <div class="callout">
+      <p><strong>评审结论（留空）：</strong>[待评审会议后补充最终结论、依据、保留问题及适用范围。] 当前无通过声明。</p>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <p>评审参与者：[待填写] · 关联设计稿：[待填写]</p>
+    <p>请替换为可核实的项目内容与数据来源后再归档定稿。</p>
+  </footer>
+</main>
+
+<script src="/_vendor/artifact-sdk.js"></script>
+<script>
+  (() => {
+    const tocLinks = [...document.querySelectorAll('nav.toc a')];
+    tocLinks.forEach(link => {
+      link.addEventListener('click', () => {
+        tocLinks.forEach(item => item.removeAttribute('aria-current'));
+        link.setAttribute('aria-current', 'location');
+      });
+    });
+
+    window.ArtifactControls?.define([
+      { name: '--accent', label: '文档强调色', type: 'color' },
+      { name: '--page-bg', label: '背景纸色', type: 'color' },
+      { name: '--paper', label: '正文版面色', type: 'color' },
+      { name: '--radius', label: '卡片圆角', type: 'range', min: 0, max: 20, step: 2, unit: 'px' },
+    ]);
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>工作台 · Artifacts Viewer</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f4f2ee; --bar: #ffffff; --surface: #ffffff; --soft: #f0ede7;
+    --fg: #1f1d1a; --muted: #6c665e; --line: #e2ddd4;
+    --brand: #6347c7; --accent: #b4532a; --ok: #15803d; --warn: #b45309; --danger: #b91c1c;
+    --code-bg: #1e1e24; --code-fg: #ececf4;
+    --dot: #d6d1c7;
+    --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='%236c665e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121110; --bar: #1d1b18; --surface: #22201d; --soft: #2c2924;
+      --fg: #f3efe9; --muted: #aba398; --line: #3a3630;
+      --brand: #a78bfa; --accent: #f0a17d; --ok: #4ade80; --warn: #fbbf24; --danger: #f87171;
+      --code-bg: #141419; --code-fg: #e7e7f0;
+      --dot: #2e2a24;
+      --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='%23aba398' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex; flex-direction: column; background: var(--bg); color: var(--fg);
+    font: 13px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:disabled { opacity: .48; cursor: not-allowed; }
+  :focus-visible { outline: 2.5px solid var(--brand); outline-offset: 2px; }
+
+  /* 顶部工作台控制栏 */
+  .topbar {
+    flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px;
+    padding: 8px 14px; background: var(--bar); border-bottom: 1px solid var(--line);
+    z-index: 20;
+  }
+  .group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+  .spacer { flex: 1; min-width: 8px; }
+  .back-link {
+    display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 4px 10px;
+    border-radius: 8px; border: 1px solid var(--line); background: var(--surface);
+    color: var(--fg); text-decoration: none; font-weight: 500;
+  }
+  .back-link:hover { background: var(--soft); }
+  .proj-chip { padding: 3px 8px; border-radius: 6px; background: var(--soft); color: var(--muted); font-size: 12px; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .title-btn {
+    border: 1px solid transparent; background: transparent; padding: 4px 8px; border-radius: 7px;
+    font-size: 14px; font-weight: 600; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .title-btn:hover { background: var(--soft); border-color: var(--line); }
+  .title-input { min-height: 30px; padding: 3px 8px; border: 1px solid var(--brand); border-radius: 7px; background: var(--surface); font-size: 14px; font-weight: 600; width: 200px; max-width: 100%; }
+
+  .tbtn, select.tsel {
+    display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 4px 9px;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--surface);
+    font-size: 12px; white-space: nowrap;
+  }
+  select.tsel {
+    appearance: none; -webkit-appearance: none; cursor: pointer;
+    padding: 4px 28px 4px 10px;
+    background: var(--surface) var(--select-arrow) no-repeat right 9px center / 13px 13px;
+  }
+  .tbtn:hover:not(:disabled), select.tsel:hover { background-color: var(--soft); }
+  .tbtn[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+  .tbtn.active-accent { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .tbtn.pinned { color: var(--accent); border-color: var(--accent); }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--soft); }
+  .seg button { border: 0; border-right: 1px solid var(--line); background: transparent; min-height: 30px; padding: 4px 9px; font-size: 12px; }
+  .seg button:last-child { border-right: 0; }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--fg); font-weight: 600; }
+  .qa-pill { padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--soft); color: var(--muted); }
+  .qa-pill[data-state="ok"] { color: var(--ok); }
+  .qa-pill[data-state="warn"] { color: var(--warn); }
+
+  /* 导出下拉菜单 */
+  .menu-wrap { position: relative; }
+  .dropdown {
+    position: absolute; right: 0; top: calc(100% + 6px); min-width: 186px; z-index: 30;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+    box-shadow: 0 12px 28px #00000022; padding: 6px; display: flex; flex-direction: column; gap: 2px;
+  }
+  .dropdown[hidden] { display: none; }
+  .dropdown button, .dropdown a {
+    display: flex; align-items: center; justify-content: space-between; width: 100%; text-align: left;
+    padding: 8px 10px; border: 0; border-radius: 7px; background: transparent;
+    color: var(--fg); text-decoration: none; font-size: 12px;
+  }
+  .dropdown button:hover, .dropdown a:hover { background: var(--soft); }
+
+  /* 主工作区域 */
+  .workspace { flex: 1; min-height: 0; display: flex; }
+  .stage {
+    flex: 1; min-width: 0; min-height: 0; position: relative; display: flex; flex-direction: column;
+    background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+    background-size: 18px 18px; overflow: auto;
+  }
+  .stage-bar {
+    flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 6px 14px; background: var(--bar); border-bottom: 1px solid var(--line); font-size: 12px; color: var(--muted);
+  }
+  .stage-bar[hidden] { display: none; }
+  .preview-shell { flex: 1; min-height: 420px; display: flex; justify-content: center; align-items: stretch; padding: 16px; gap: 14px; }
+  .preview-shell.fullbleed { padding: 0; }
+  .frame-box {
+    display: flex; flex-direction: column; flex: 1; min-width: 0; max-width: 100%;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+    box-shadow: 0 10px 30px #00000012; overflow: hidden;
+  }
+  .preview-shell.fullbleed .frame-box { border: 0; border-radius: 0; box-shadow: none; }
+  .frame-caption {
+    flex: none; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 6px 12px; border-bottom: 1px solid var(--line); background: var(--soft); font-size: 12px; color: var(--muted);
+  }
+  .frame-box iframe { flex: 1; width: 100%; min-height: 520px; border: 0; background: #fff; }
+
+  /* 源码视图与差异视图 */
+  .code-panel { flex: 1; display: flex; flex-direction: column; min-height: 0; background: var(--code-bg); color: var(--code-fg); }
+  .code-panel[hidden] { display: none; }
+  .code-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid #ffffff1a; font-size: 12px; }
+  .code-scroll { flex: 1; overflow: auto; margin: 0; padding: 14px 16px; font: 12px/1.65 ui-monospace, "SF Mono", Menlo, monospace; tab-size: 2; }
+  .diff-add { background: #14532d66; color: #bbf7d0; display: block; }
+  .diff-del { background: #7f1d1d66; color: #fecaca; display: block; }
+  .diff-ctx { display: block; opacity: .78; }
+
+  /* 项目规范视图 */
+  .context-panel { flex: 1; overflow: auto; padding: 24px; }
+  .context-panel[hidden] { display: none; }
+  .context-grid { max-width: 1080px; margin: 0 auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .context-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; min-width: 0; }
+  .context-card h2 { margin: 0 0 10px; font-size: 15px; }
+  .context-card pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 12.5px/1.7 system-ui, -apple-system, sans-serif; color: var(--fg); }
+
+  /* 右侧抽屉（批注 / 调参） */
+  .drawer {
+    flex: none; width: 332px; max-width: 100%; border-left: 1px solid var(--line);
+    background: var(--bar); display: flex; flex-direction: column; min-height: 0;
+  }
+  .drawer[hidden] { display: none; }
+  .drawer-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .drawer-head h2 { margin: 0; font-size: 14px; }
+  .drawer-body { flex: 1; overflow: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 12px; }
+  .drawer-foot { flex: none; padding: 10px 14px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 8px; }
+
+  .hint-box { padding: 10px 12px; border-radius: 9px; background: var(--soft); color: var(--muted); font-size: 12px; }
+  .composer { display: flex; flex-direction: column; gap: 8px; padding: 11px; border: 1px solid var(--brand); border-radius: 10px; background: var(--surface); }
+  .composer[hidden] { display: none; }
+  .sel-pill { font: 11px/1.4 ui-monospace, monospace; color: var(--brand); background: var(--soft); padding: 4px 7px; border-radius: 6px; overflow-wrap: anywhere; }
+  .composer textarea { width: 100%; min-height: 76px; padding: 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); resize: vertical; }
+  .comment-item { padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); display: flex; flex-direction: column; gap: 6px; }
+  .comment-item.resolved { opacity: .62; }
+  .comment-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+  .comment-note { margin: 0; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .comment-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+  .mini-btn { padding: 3px 8px; font-size: 11px; border: 1px solid var(--line); border-radius: 6px; background: var(--soft); }
+  .mini-btn:hover { background: var(--line); }
+
+  .token-row { display: flex; flex-direction: column; gap: 5px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+  .token-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; }
+  .token-name { font-family: ui-monospace, monospace; font-size: 11.5px; color: var(--muted); }
+  .token-ctrl { display: flex; align-items: center; gap: 8px; }
+  .token-ctrl input[type="range"] { flex: 1; }
+  .token-ctrl input[type="color"] { width: 34px; height: 28px; border: 1px solid var(--line); border-radius: 6px; background: transparent; padding: 2px; }
+  .token-ctrl input[type="text"] { flex: 1; min-width: 0; padding: 4px 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); font-family: ui-monospace, monospace; font-size: 12px; }
+
+  .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: 18px; z-index: 50; padding: 8px 14px; border-radius: 999px; background: var(--fg); color: var(--bg); font-size: 12px; box-shadow: 0 8px 24px #00000030; }
+  .toast[hidden] { display: none; }
+  .empty-err { margin: auto; max-width: 460px; padding: 24px; border: 1px dashed var(--line); border-radius: 12px; background: var(--surface); text-align: center; }
+
+  @media (max-width: 900px) {
+    .workspace { flex-direction: column; }
+    .drawer { width: 100%; border-left: 0; border-top: 1px solid var(--line); max-height: 46vh; }
+    .context-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 600px) {
+    .topbar { padding: 8px 10px; }
+    .preview-shell { padding: 8px; flex-direction: column; }
+    .title-btn { max-width: 150px; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar" aria-label="工作台工具栏">
+  <div class="group">
+    <a class="back-link" id="back-link" href="index.html">← 画廊</a>
+    <span class="proj-chip" id="proj-chip">项目</span>
+    <button class="title-btn" id="title-btn" type="button" title="点击重命名作品">加载中…</button>
+    <input class="title-input" id="title-input" type="text" aria-label="重命名作品标题" hidden>
+    <button class="tbtn" id="status-btn" type="button" title="点击切换稿件状态">草稿</button>
+    <button class="tbtn" id="pin-btn" type="button" aria-pressed="false" title="置顶到画廊">置顶</button>
+  </div>
+
+  <div class="group">
+    <select class="tsel" id="version-select" aria-label="切换版本"></select>
+    <button class="tbtn" id="compare-btn" type="button" aria-pressed="false" disabled>版本对比</button>
+    <button class="tbtn" id="fork-btn" type="button" title="基于当前稿派生下一个 -vN 版本">+ 新版本</button>
+  </div>
+
+  <div class="spacer"></div>
+
+  <div class="group">
+    <div class="seg" role="group" aria-label="切换工作视图">
+      <button type="button" data-mode="preview" aria-pressed="true">预览</button>
+      <button type="button" data-mode="code" aria-pressed="false">源码</button>
+      <button type="button" data-mode="context" aria-pressed="false">规范</button>
+    </div>
+    <div class="seg" id="viewport-seg" role="group" aria-label="切换预览视口宽度">
+      <button type="button" data-vp="auto" aria-pressed="true">自适应</button>
+      <button type="button" data-vp="1280" aria-pressed="false">1280</button>
+      <button type="button" data-vp="768" aria-pressed="false">768</button>
+      <button type="button" data-vp="375" aria-pressed="false">375</button>
+    </div>
+    <span class="qa-pill" id="qa-badge" role="status">检查中</span>
+  </div>
+
+  <div class="group">
+    <button class="tbtn" id="annotate-btn" type="button" aria-pressed="false">批注 (0)</button>
+    <button class="tbtn" id="tokens-btn" type="button" aria-pressed="false">调参</button>
+    <button class="tbtn" id="reset-storage-btn" type="button" title="清空当前作品本地演示数据并刷新">重置数据</button>
+    <div class="menu-wrap">
+      <button class="tbtn" id="export-btn" type="button" aria-expanded="false" aria-controls="export-menu">导出 ▾</button>
+      <div class="dropdown" id="export-menu" hidden>
+        <button type="button" id="exp-print">打印 / 导出 PDF</button>
+        <a id="exp-png" href="#">下载高清截图 PNG</a>
+        <a id="exp-bundle" href="#">导出独立单文件 HTML</a>
+        <a id="exp-raw" href="#" target="_blank" rel="noopener noreferrer">新标签打开裸页 ↗</a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="workspace">
+  <main class="stage" id="stage" aria-label="作品画布">
+    <div class="stage-bar" id="compare-bar" hidden>
+      <span>双版对比模式 · 左侧为历史基准版，右侧为当前版</span>
+      <label>对比基准：<select class="tsel" id="compare-select" aria-label="选择对比版本"></select></label>
+    </div>
+
+    <div class="preview-shell fullbleed" id="preview-shell">
+      <div class="frame-box" id="compare-frame-box" hidden>
+        <div class="frame-caption"><span id="compare-label">历史版本</span></div>
+        <iframe id="compare-frame" title="历史版本预览"></iframe>
+      </div>
+      <div class="frame-box" id="main-frame-box">
+        <div class="frame-caption" id="main-caption" hidden><span id="main-label">当前版本</span><span id="vp-label">自适应</span></div>
+        <iframe id="preview-frame" title="当前作品预览"></iframe>
+      </div>
+    </div>
+
+    <section class="code-panel" id="code-panel" aria-label="作品源码" hidden>
+      <div class="code-head">
+        <span id="code-file-label">源码</span>
+        <button class="tbtn" id="copy-code-btn" type="button">复制 HTML</button>
+      </div>
+      <pre class="code-scroll" id="code-view"></pre>
+    </section>
+
+    <section class="context-panel" id="context-panel" aria-label="项目设计与原型记录" hidden>
+      <div class="context-grid">
+        <article class="context-card"><h2>DESIGN.md · 设计基线</h2><pre id="ctx-design">加载中…</pre></article>
+        <article class="context-card"><h2>PROTOTYPES.md · 迭代记录</h2><pre id="ctx-prototypes">加载中…</pre></article>
+      </div>
+    </section>
+  </main>
+
+  <aside class="drawer" id="drawer" aria-label="协作抽屉" hidden>
+    <div class="drawer-head">
+      <h2 id="drawer-title">批注</h2>
+      <button class="mini-btn" id="drawer-close" type="button">收起</button>
+    </div>
+
+    <!-- 批注面板 -->
+    <div class="drawer-body" id="pane-comments" hidden>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <button class="tbtn" id="pick-toggle" type="button" aria-pressed="false" style="flex:1;justify-content:center">开启「指哪改哪」元素点选</button>
+      </div>
+      <p class="hint-box" id="pick-hint">开启点选后，点击左侧预览里的任意按钮、卡片或段落即可定位打批注，保存后直接让 Agent 读取修改。</p>
+      <div class="composer" id="comment-composer" hidden>
+        <div class="sel-pill" id="picked-selector"></div>
+        <label for="comment-note" style="font-size:12px;font-weight:600">修改意见</label>
+        <textarea id="comment-note" placeholder="描述希望这里怎么改…"></textarea>
+        <div style="display:flex;justify-content:flex-end;gap:6px">
+          <button class="mini-btn" id="comment-cancel" type="button">取消</button>
+          <button class="tbtn active-accent" id="comment-save" type="button">保存批注</button>
+        </div>
+      </div>
+      <div id="comment-list" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+
+    <!-- 调参面板 -->
+    <div class="drawer-body" id="pane-tokens" hidden>
+      <div class="token-row">
+        <div class="token-top"><strong>主题实时预览</strong><span class="token-name">data-theme</span></div>
+        <div class="seg" id="theme-seg" role="group" aria-label="预览配色主题">
+          <button type="button" data-theme="light" aria-pressed="false">浅色</button>
+          <button type="button" data-theme="dark" aria-pressed="false">深色</button>
+          <button type="button" data-theme="system" aria-pressed="false">系统</button>
+        </div>
+      </div>
+      <div id="token-list" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+
+    <div class="drawer-foot" id="drawer-foot-comments" hidden>
+      <button class="tbtn active-accent" id="copy-comments-prompt" type="button" style="flex:1;justify-content:center">复制批注指令给 Agent</button>
+    </div>
+    <div class="drawer-foot" id="drawer-foot-tokens" hidden>
+      <button class="tbtn" id="tokens-reset" type="button">还原</button>
+      <button class="tbtn" id="tokens-save-new" type="button">另存新版</button>
+      <button class="tbtn active-accent" id="tokens-save" type="button" style="flex:1;justify-content:center">写回源码</button>
+    </div>
+  </aside>
+</div>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const STATUS_FLOW = ['draft', 'review', 'confirmed'];
+const STATUS_LABEL = { draft: '草稿', review: '待评审', confirmed: '已确认' };
+
+const state = {
+  registry: null,
+  project: '',
+  file: '',
+  artifact: null,
+  versions: [],
+  compareFile: '',
+  mode: 'preview',
+  viewport: 'auto',
+  compare: false,
+  drawer: null, // null | 'comments' | 'tokens'
+  pickMode: false,
+  picked: null,
+  comments: [],
+  tokenDraft: {},
+  sourceCode: '',
+  compareCode: '',
+};
+let toastTimer = null;
+let pickerCleanup = null;
+
+function showToast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; }, 2600);
+}
+
+async function apiPost(path, payload) {
+  const res = await fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-UI-Prototype-Client': '1' },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  return data;
+}
+
+function readParams() {
+  const params = new URL(location.href).searchParams;
+  state.project = params.get('project') || '';
+  state.file = params.get('file') || '';
+}
+
+function buildArtifactPath(project, file) {
+  return `projects/${encodeURIComponent(project)}/${encodeURIComponent(file)}`;
+}
+
+/** 为选中元素生成稳定可读的 CSS 选择器。 */
+function computeSelector(el) {
+  if (!el || el.nodeType !== 1) return '';
+  if (el.id) return `#${el.id}`;
+  const parts = [];
+  let cur = el;
+  while (cur && cur.nodeType === 1 && cur.tagName !== 'HTML' && parts.length < 4) {
+    let part = cur.tagName.toLowerCase();
+    if (cur.id) { parts.unshift(`#${cur.id}`); break; }
+    const cls = [...cur.classList].filter(c => !c.startsWith('ui-proto-')).slice(0, 2);
+    if (cls.length) part += '.' + cls.join('.');
+    const parent = cur.parentElement;
+    if (parent) {
+      const sameTag = [...parent.children].filter(c => c.tagName === cur.tagName);
+      if (sameTag.length > 1) part += `:nth-of-type(${sameTag.indexOf(cur) + 1})`;
+    }
+    parts.unshift(part);
+    cur = parent;
+  }
+  return parts.join(' > ');
+}
+
+/** 对已加载的同源作品文档运行轻量布局与无障碍快检。 */
+function runQuickQA(doc) {
+  const badge = $('qa-badge');
+  try {
+    const win = doc.defaultView;
+    const issues = [];
+    if (doc.documentElement.scrollWidth > win.innerWidth + 1) {
+      issues.push(`横向溢出 ${doc.documentElement.scrollWidth}px > ${win.innerWidth}px`);
+    }
+    for (const el of doc.querySelectorAll('button, a[href], input:not([type="hidden"]), select, textarea')) {
+      const s = win.getComputedStyle(el);
+      if (s.display === 'none' || s.visibility === 'hidden' || el.getAttribute('aria-hidden') === 'true') continue;
+      const hasName = Boolean(
+        (el.getAttribute('aria-label') || '').trim()
+        || (el.getAttribute('title') || '').trim()
+        || (el.textContent || '').trim()
+        || (el.labels && el.labels.length)
+        || (el.tagName === 'INPUT' && el.value && ['button', 'submit', 'reset'].includes(el.type))
+      );
+      if (!hasName) issues.push(`控件缺少可访问名称: ${el.tagName.toLowerCase()}`);
+    }
+    if (!issues.length) {
+      badge.dataset.state = 'ok';
+      badge.textContent = 'QA 正常';
+      badge.title = '当前视口无横向溢出，控件可访问名称完整';
+    } else {
+      badge.dataset.state = 'warn';
+      badge.textContent = `QA ${issues.length} 项提示`;
+      badge.title = issues.slice(0, 6).join('\n');
+    }
+  } catch {
+    badge.dataset.state = '';
+    badge.textContent = 'QA 不可用';
+  }
+}
+
+/** 注入或清理预览 iframe 内的“指哪改哪”点选高亮层。 */
+function detachPicker() {
+  if (pickerCleanup) { pickerCleanup(); pickerCleanup = null; }
+}
+
+function attachPicker() {
+  detachPicker();
+  if (!state.pickMode || state.mode !== 'preview') return;
+  const frame = $('preview-frame');
+  let doc;
+  try { doc = frame.contentDocument; } catch { return; }
+  if (!doc || !doc.body) return;
+
+  const box = doc.createElement('div');
+  box.id = 'ui-proto-pick-box';
+  box.style.cssText = 'position:fixed;pointer-events:none;z-index:2147483646;border:2px solid #6347c7;background:rgba(99,71,199,.12);border-radius:4px;display:none;transition:all .06s;';
+  const tagTip = doc.createElement('div');
+  tagTip.style.cssText = 'position:absolute;left:0;top:-22px;background:#6347c7;color:#fff;font:11px/1.3 ui-monospace,monospace;padding:2px 6px;border-radius:4px;white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis;';
+  box.append(tagTip);
+  doc.body.append(box);
+
+  const onMove = e => {
+    const target = e.target;
+    if (!target || target === doc.body || target === doc.documentElement || box.contains(target)) {
+      box.style.display = 'none';
+      return;
+    }
+    const r = target.getBoundingClientRect();
+    box.style.display = 'block';
+    box.style.left = `${r.left}px`;
+    box.style.top = `${r.top}px`;
+    box.style.width = `${r.width}px`;
+    box.style.height = `${r.height}px`;
+    tagTip.textContent = computeSelector(target);
+  };
+  const onClick = e => {
+    const target = e.target;
+    if (!target || box.contains(target)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    state.picked = {
+      selector: computeSelector(target),
+      tag: target.tagName.toLowerCase(),
+      textExcerpt: (target.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80),
+    };
+    $('picked-selector').textContent = `${state.picked.selector}${state.picked.textExcerpt ? ' · "' + state.picked.textExcerpt.slice(0, 32) + '"' : ''}`;
+    $('comment-composer').hidden = false;
+    $('comment-note').value = '';
+    $('comment-note').focus();
+  };
+  doc.addEventListener('mousemove', onMove, true);
+  doc.addEventListener('click', onClick, true);
+  pickerCleanup = () => {
+    doc.removeEventListener('mousemove', onMove, true);
+    doc.removeEventListener('click', onClick, true);
+    box.remove();
+  };
+}
+
+/** 扫描当前预览页的 CSS 变量并渲染调参滑块与取色器。 */
+function renderTokenControls() {
+  const list = $('token-list');
+  list.replaceChildren();
+  state.tokenDraft = {};
+  const frame = $('preview-frame');
+  let doc, win;
+  try { doc = frame.contentDocument; win = frame.contentWindow; } catch { return; }
+  if (!doc) return;
+
+  const currentTheme = doc.documentElement.dataset.theme || 'light';
+  for (const b of $('theme-seg').querySelectorAll('button')) {
+    b.setAttribute('aria-pressed', String(b.dataset.theme === currentTheme));
+  }
+
+  let controls = [];
+  if (win && win.ArtifactControls && typeof win.ArtifactControls.inspect === 'function') {
+    controls = win.ArtifactControls.inspect(doc);
+  } else {
+    // 兜底直接扫描 :root 样式声明
+    const styles = [...doc.querySelectorAll('style')].map(s => s.textContent || '').join('\n');
+    const blocks = styles.match(/:root\s*\{[^}]*\}/g) || [];
+    const seen = new Set();
+    const cs = win.getComputedStyle(doc.documentElement);
+    for (const block of blocks) {
+      let m;
+      const re = /(--[A-Za-z0-9_-]+)\s*:\s*([^;{}]+);/g;
+      while ((m = re.exec(block)) !== null) {
+        const name = m[1].trim();
+        if (seen.has(name)) continue;
+        seen.add(name);
+        const val = cs.getPropertyValue(name).trim() || m[2].trim();
+        if (/^#[0-9a-f]{3,6}$/i.test(val)) {
+          const hex = val.length === 4 ? '#' + val.slice(1).split('').map(c => c + c).join('') : val;
+          controls.push({ name, label: name, type: 'color', value: val, hex: hex.toLowerCase() });
+        } else if (/^\d+(?:\.\d+)?px$/.test(val)) {
+          const num = parseFloat(val);
+          controls.push({ name, label: name, type: 'range', value: val, min: 0, max: Math.max(32, num * 3), step: 1, unit: 'px' });
+        }
+      }
+    }
+  }
+
+  if (!controls.length) {
+    const empty = document.createElement('p');
+    empty.className = 'hint-box';
+    empty.textContent = '当前作品未在 :root 中定义可调颜色或像素变量。';
+    list.append(empty);
+    return;
+  }
+
+  for (const ctrl of controls) {
+    const row = document.createElement('div');
+    row.className = 'token-row';
+    const top = document.createElement('div');
+    top.className = 'token-top';
+    const strong = document.createElement('strong');
+    strong.textContent = ctrl.label || ctrl.name;
+    const valSpan = document.createElement('span');
+    valSpan.className = 'token-name';
+    valSpan.textContent = ctrl.value;
+    top.append(strong, valSpan);
+
+    const wrap = document.createElement('div');
+    wrap.className = 'token-ctrl';
+    if (ctrl.type === 'color') {
+      const picker = document.createElement('input');
+      picker.type = 'color';
+      picker.value = ctrl.hex || '#6347c7';
+      picker.setAttribute('aria-label', `${ctrl.label} 颜色选择`);
+      const text = document.createElement('input');
+      text.type = 'text';
+      text.value = ctrl.value;
+      text.setAttribute('aria-label', `${ctrl.label} 色值`);
+      const apply = nextVal => {
+        valSpan.textContent = nextVal;
+        state.tokenDraft[ctrl.name] = nextVal;
+        doc.documentElement.style.setProperty(ctrl.name, nextVal);
+      };
+      picker.addEventListener('input', () => { text.value = picker.value; apply(picker.value); });
+      text.addEventListener('change', () => apply(text.value.trim()));
+      wrap.append(picker, text);
+    } else if (ctrl.type === 'range') {
+      const num = parseFloat(ctrl.value) || 0;
+      const range = document.createElement('input');
+      range.type = 'range';
+      range.min = String(ctrl.min ?? 0);
+      range.max = String(ctrl.max ?? 48);
+      range.step = String(ctrl.step ?? 1);
+      range.value = String(num);
+      range.setAttribute('aria-label', `${ctrl.label} 数值`);
+      range.addEventListener('input', () => {
+        const nextVal = `${range.value}${ctrl.unit || ''}`;
+        valSpan.textContent = nextVal;
+        state.tokenDraft[ctrl.name] = nextVal;
+        doc.documentElement.style.setProperty(ctrl.name, nextVal);
+      });
+      wrap.append(range);
+    } else {
+      const text = document.createElement('input');
+      text.type = 'text';
+      text.value = ctrl.value;
+      text.setAttribute('aria-label', ctrl.label);
+      text.addEventListener('change', () => {
+        const nextVal = text.value.trim();
+        valSpan.textContent = nextVal;
+        state.tokenDraft[ctrl.name] = nextVal;
+        doc.documentElement.style.setProperty(ctrl.name, nextVal);
+      });
+      wrap.append(text);
+    }
+    row.append(top, wrap);
+    list.append(row);
+  }
+}
+
+/** 加载并渲染当前作品批注清单。 */
+async function loadComments() {
+  if (!state.project || !state.file) return;
+  try {
+    const res = await fetch(`/api/comments?project=${encodeURIComponent(state.project)}&file=${encodeURIComponent(state.file)}`, { cache: 'no-store' });
+    const data = await res.json();
+    state.comments = Array.isArray(data.comments) ? data.comments : [];
+  } catch {
+    state.comments = [];
+  }
+  const openCount = state.comments.filter(c => c.status === 'open').length;
+  $('annotate-btn').textContent = `批注 (${openCount})`;
+  renderCommentList();
+}
+
+function renderCommentList() {
+  const list = $('comment-list');
+  list.replaceChildren();
+  if (!state.comments.length) {
+    const p = document.createElement('p');
+    p.className = 'hint-box';
+    p.textContent = '暂无批注。开启上方点选模式后点击左侧元素即可新增。';
+    list.append(p);
+    return;
+  }
+  for (const item of state.comments) {
+    const card = document.createElement('div');
+    card.className = `comment-item${item.status === 'resolved' ? ' resolved' : ''}`;
+    const top = document.createElement('div');
+    top.className = 'comment-top';
+    const sel = document.createElement('span');
+    sel.className = 'sel-pill';
+    sel.textContent = item.selector || item.tag || '页面级';
+    const status = document.createElement('span');
+    status.textContent = item.status === 'resolved' ? '已解决' : '待处理';
+    top.append(sel, status);
+
+    const note = document.createElement('p');
+    note.className = 'comment-note';
+    note.textContent = item.note;
+
+    const btns = document.createElement('div');
+    btns.className = 'comment-btns';
+    const locateBtn = document.createElement('button');
+    locateBtn.type = 'button';
+    locateBtn.className = 'mini-btn';
+    locateBtn.textContent = '定位元素';
+    locateBtn.addEventListener('click', () => locateElement(item.selector));
+
+    const toggleBtn = document.createElement('button');
+    toggleBtn.type = 'button';
+    toggleBtn.className = 'mini-btn';
+    toggleBtn.textContent = item.status === 'resolved' ? '重开' : '标记已解决';
+    toggleBtn.addEventListener('click', async () => {
+      await apiPost('/api/comments', { action: item.status === 'resolved' ? 'reopen' : 'resolve', project: state.project, id: item.id });
+      await loadComments();
+    });
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'mini-btn';
+    delBtn.textContent = '删除';
+    delBtn.addEventListener('click', async () => {
+      await apiPost('/api/comments', { action: 'delete', project: state.project, id: item.id });
+      await loadComments();
+    });
+
+    btns.append(locateBtn, toggleBtn, delBtn);
+    card.append(top, note, btns);
+    list.append(card);
+  }
+}
+
+function locateElement(selector) {
+  if (!selector) return;
+  try {
+    const doc = $('preview-frame').contentDocument;
+    const el = doc.querySelector(selector);
+    if (!el) { showToast('未在当前页面找到对应元素'); return; }
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const prevOutline = el.style.outline;
+    el.style.outline = '3px solid #b4532a';
+    setTimeout(() => { el.style.outline = prevOutline; }, 1600);
+  } catch {
+    showToast('定位失败');
+  }
+}
+
+/** 轻量行级差异渲染（对比上一版源码）。 */
+function renderCodeView() {
+  const pre = $('code-view');
+  pre.replaceChildren();
+  if (!state.compare || !state.compareCode) {
+    $('code-file-label').textContent = `${state.project}/${state.file}`;
+    pre.textContent = state.sourceCode;
+    return;
+  }
+  $('code-file-label').textContent = `差异对比：${state.compareFile} → ${state.file}`;
+  const oldLines = state.compareCode.split('\n');
+  const newLines = state.sourceCode.split('\n');
+  const oldSet = new Set(oldLines);
+  const newSet = new Set(newLines);
+  const frag = document.createDocumentFragment();
+  const maxLen = Math.max(oldLines.length, newLines.length);
+  for (let i = 0; i < maxLen; i += 1) {
+    const a = oldLines[i];
+    const b = newLines[i];
+    if (a === b && a !== undefined) {
+      const span = document.createElement('span');
+      span.className = 'diff-ctx';
+      span.textContent = `  ${a}`;
+      frag.append(span);
+    } else {
+      if (a !== undefined && !newSet.has(a)) {
+        const del = document.createElement('span');
+        del.className = 'diff-del';
+        del.textContent = `- ${a}`;
+        frag.append(del);
+      }
+      if (b !== undefined && !oldSet.has(b)) {
+        const add = document.createElement('span');
+        add.className = 'diff-add';
+        add.textContent = `+ ${b}`;
+        frag.append(add);
+      }
+    }
+  }
+  pre.append(frag);
+}
+
+function applyViewport() {
+  const shell = $('preview-shell');
+  const box = $('main-frame-box');
+  const caption = $('main-caption');
+  for (const b of $('viewport-seg').querySelectorAll('button')) {
+    b.setAttribute('aria-pressed', String(b.dataset.vp === state.viewport));
+  }
+  const fullbleed = state.viewport === 'auto' && !state.compare;
+  shell.classList.toggle('fullbleed', fullbleed);
+  caption.hidden = fullbleed;
+  $('vp-label').textContent = state.viewport === 'auto' ? '自适应宽度' : `${state.viewport}px 视口`;
+  if (state.viewport === 'auto') {
+    box.style.flex = '1';
+    box.style.width = '';
+  } else {
+    box.style.flex = '0 0 auto';
+    box.style.width = `min(${state.viewport}px, 100%)`;
+  }
+  setTimeout(() => {
+    try { if ($('preview-frame').contentDocument) runQuickQA($('preview-frame').contentDocument); } catch {}
+  }, 150);
+}
+
+function applyMode() {
+  for (const b of document.querySelectorAll('[data-mode]')) {
+    b.setAttribute('aria-pressed', String(b.dataset.mode === state.mode));
+  }
+  $('preview-shell').hidden = state.mode !== 'preview';
+  $('viewport-seg').hidden = state.mode !== 'preview';
+  $('code-panel').hidden = state.mode !== 'code';
+  $('context-panel').hidden = state.mode !== 'context';
+  $('compare-bar').hidden = !state.compare || state.mode === 'context';
+  $('compare-frame-box').hidden = !state.compare || state.mode !== 'preview';
+  if (state.mode === 'code') renderCodeView();
+  if (state.mode === 'preview' && state.pickMode) attachPicker();
+  else detachPicker();
+}
+
+function applyDrawer(target) {
+  state.drawer = state.drawer === target ? null : target;
+  $('drawer').hidden = !state.drawer;
+  $('pane-comments').hidden = state.drawer !== 'comments';
+  $('drawer-foot-comments').hidden = state.drawer !== 'comments';
+  $('pane-tokens').hidden = state.drawer !== 'tokens';
+  $('drawer-foot-tokens').hidden = state.drawer !== 'tokens';
+  $('annotate-btn').setAttribute('aria-pressed', String(state.drawer === 'comments'));
+  $('tokens-btn').setAttribute('aria-pressed', String(state.drawer === 'tokens'));
+  if (state.drawer === 'comments') {
+    $('drawer-title').textContent = '视觉批注';
+    loadComments();
+  } else if (state.drawer === 'tokens') {
+    $('drawer-title').textContent = '实时调参';
+    renderTokenControls();
+  }
+  if (state.drawer !== 'comments' && state.pickMode) {
+    state.pickMode = false;
+    $('pick-toggle').setAttribute('aria-pressed', 'false');
+    $('pick-toggle').textContent = '开启「指哪改哪」元素点选';
+    detachPicker();
+  }
+}
+
+async function loadContext() {
+  try {
+    const res = await fetch(`/api/context?project=${encodeURIComponent(state.project)}`, { cache: 'no-store' });
+    const data = await res.json();
+    $('ctx-design').textContent = data.design || '（当前项目尚未填写 DESIGN.md）';
+    $('ctx-prototypes').textContent = data.prototypes || '（当前项目尚未填写 PROTOTYPES.md）';
+  } catch {
+    $('ctx-design').textContent = '无法读取项目设计文档。';
+    $('ctx-prototypes').textContent = '无法读取项目迭代记录。';
+  }
+}
+
+async function loadArtifact(bust = Date.now()) {
+  const url = buildArtifactPath(state.project, state.file);
+  $('exp-png').href = `/api/screenshot?project=${encodeURIComponent(state.project)}&file=${encodeURIComponent(state.file)}`;
+  $('exp-bundle').href = `/api/bundle?project=${encodeURIComponent(state.project)}&file=${encodeURIComponent(state.file)}`;
+  $('exp-raw').href = url;
+  $('main-label').textContent = `${state.file}（当前版）`;
+
+  const frame = $('preview-frame');
+  frame.src = `${url}?t=${bust}`;
+
+  try {
+    const res = await fetch(url, { cache: 'no-store' });
+    state.sourceCode = res.ok ? await res.text() : '';
+  } catch {
+    state.sourceCode = '';
+  }
+  if (state.compare && state.compareFile) {
+    const cmpUrl = buildArtifactPath(state.project, state.compareFile);
+    $('compare-frame').src = `${cmpUrl}?t=${bust}`;
+    $('compare-label').textContent = `${state.compareFile}（基准版）`;
+    try {
+      const r = await fetch(cmpUrl, { cache: 'no-store' });
+      state.compareCode = r.ok ? await r.text() : '';
+    } catch { state.compareCode = ''; }
+  }
+  if (state.mode === 'code') renderCodeView();
+  await Promise.all([loadComments(), loadContext()]);
+}
+
+function renderTopMeta() {
+  const a = state.artifact;
+  if (!a) return;
+  document.title = `${a.title} · 工作台`;
+  $('back-link').href = `index.html?project=${encodeURIComponent(a.project)}`;
+  $('proj-chip').textContent = a.projectName || a.project;
+  $('title-btn').textContent = a.title;
+  $('status-btn').textContent = STATUS_LABEL[a.status] || '草稿';
+  $('pin-btn').setAttribute('aria-pressed', String(a.pinned));
+  $('pin-btn').classList.toggle('pinned', a.pinned);
+  $('pin-btn').textContent = a.pinned ? '已置顶' : '置顶';
+
+  const vsel = $('version-select');
+  const csel = $('compare-select');
+  vsel.replaceChildren();
+  csel.replaceChildren();
+  state.versions.forEach((v, idx) => {
+    const label = v.version ? `v${v.version}${idx === 0 ? ' · 最新' : ''}` : v.file;
+    const opt = document.createElement('option');
+    opt.value = v.file;
+    opt.textContent = `${label} (${v.file})`;
+    vsel.append(opt);
+    if (v.file !== state.file) {
+      const copt = document.createElement('option');
+      copt.value = v.file;
+      copt.textContent = label;
+      csel.append(copt);
+    }
+  });
+  vsel.value = state.file;
+  const hasOthers = state.versions.length > 1;
+  $('compare-btn').disabled = !hasOthers;
+  if (hasOthers) {
+    const others = state.versions.filter(v => v.file !== state.file);
+    if (!others.some(v => v.file === state.compareFile)) {
+      state.compareFile = others[0].file;
+    }
+    csel.value = state.compareFile;
+  } else {
+    state.compare = false;
+    $('compare-btn').setAttribute('aria-pressed', 'false');
+  }
+}
+
+async function boot(preserveRefresh = false) {
+  readParams();
+  if (!state.project || !state.file) {
+    $('preview-shell').innerHTML = '<div class="empty-err"><h2>缺少作品参数</h2><p>请从 <a href="index.html">画廊</a> 点击作品进入工作台。</p></div>';
+    return;
+  }
+  const res = await fetch('registry.json', { cache: 'no-store' });
+  if (!res.ok) throw new Error('索引不可读');
+  state.registry = await res.json();
+  const artifact = state.registry.artifacts.find(a => a.project === state.project && a.file === state.file);
+  if (!artifact) {
+    $('preview-shell').innerHTML = '<div class="empty-err"><h2>未找到该作品</h2><p>可能已归档或重命名，请返回 <a href="index.html">画廊</a>。</p></div>';
+    return;
+  }
+  state.artifact = artifact;
+  state.versions = state.registry.artifacts
+    .filter(a => a.project === artifact.project && (a.group || a.file) === (artifact.group || artifact.file))
+    .sort((x, y) => {
+      const vx = x.version ?? -1;
+      const vy = y.version ?? -1;
+      if (vx !== vy) return vy - vx;
+      return (Date.parse(y.mtime) || 0) - (Date.parse(x.mtime) || 0);
+    });
+  renderTopMeta();
+  applyViewport();
+  applyMode();
+  await loadArtifact(Date.now());
+  if (preserveRefresh) showToast('检测到文件更新，已自动热刷新');
+}
+
+function connectSSE() {
+  if (typeof EventSource === 'undefined') return;
+  try {
+    const es = new EventSource('/api/events');
+    es.addEventListener('update', () => {
+      boot(true).catch(() => {});
+    });
+  } catch { /* 忽略 */ }
+}
+
+$('preview-frame').addEventListener('load', () => {
+  try {
+    const doc = $('preview-frame').contentDocument;
+    if (doc) {
+      runQuickQA(doc);
+      if (state.drawer === 'tokens') renderTokenControls();
+      if (state.pickMode) attachPicker();
+    }
+  } catch { /* 忽略 */ }
+});
+
+// 顶部栏交互绑定
+$('title-btn').addEventListener('click', () => {
+  $('title-btn').hidden = true;
+  $('title-input').hidden = false;
+  $('title-input').value = state.artifact?.title || '';
+  $('title-input').focus();
+  $('title-input').select();
+});
+async function commitRename() {
+  const next = $('title-input').value.trim();
+  $('title-input').hidden = true;
+  $('title-btn').hidden = false;
+  if (!next || next === state.artifact?.title) return;
+  try {
+    await apiPost('/api/artifact-meta', { project: state.project, file: state.file, title: next });
+    showToast('已更新标题');
+    await boot(false);
+  } catch (err) { showToast(`改名失败：${err.message}`); }
+}
+$('title-input').addEventListener('blur', commitRename);
+$('title-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') $('title-input').blur();
+  if (e.key === 'Escape') { $('title-input').value = state.artifact?.title || ''; $('title-input').blur(); }
+});
+
+$('status-btn').addEventListener('click', async () => {
+  if (!state.artifact) return;
+  const idx = STATUS_FLOW.indexOf(state.artifact.status);
+  const next = STATUS_FLOW[(idx + 1) % STATUS_FLOW.length];
+  try {
+    await apiPost('/api/artifact-meta', { project: state.project, file: state.file, status: next });
+    showToast(`状态已切换为：${STATUS_LABEL[next]}`);
+    await boot(false);
+  } catch (err) { showToast(`更新状态失败：${err.message}`); }
+});
+
+$('pin-btn').addEventListener('click', async () => {
+  if (!state.artifact) return;
+  try {
+    await apiPost('/api/artifact-meta', { project: state.project, file: state.file, pinned: !state.artifact.pinned });
+    showToast(state.artifact.pinned ? '已取消置顶' : '已置顶');
+    await boot(false);
+  } catch (err) { showToast(`置顶失败：${err.message}`); }
+});
+
+$('version-select').addEventListener('change', e => {
+  const nextFile = e.target.value;
+  if (nextFile && nextFile !== state.file) {
+    location.href = `viewer.html?project=${encodeURIComponent(state.project)}&file=${encodeURIComponent(nextFile)}`;
+  }
+});
+$('compare-btn').addEventListener('click', () => {
+  state.compare = !state.compare;
+  $('compare-btn').setAttribute('aria-pressed', String(state.compare));
+  applyViewport();
+  applyMode();
+  if (state.compare) loadArtifact(Date.now());
+});
+$('compare-select').addEventListener('change', e => {
+  state.compareFile = e.target.value;
+  loadArtifact(Date.now());
+});
+$('fork-btn').addEventListener('click', async () => {
+  try {
+    const res = await apiPost('/api/artifacts', { project: state.project, baseFile: state.file });
+    showToast(`已派生新版本：${res.file}`);
+    location.href = res.viewerUrl;
+  } catch (err) { showToast(`派生失败：${err.message}`); }
+});
+
+for (const b of document.querySelectorAll('[data-mode]')) {
+  b.addEventListener('click', () => { state.mode = b.dataset.mode; applyMode(); });
+}
+for (const b of $('viewport-seg').querySelectorAll('button')) {
+  b.addEventListener('click', () => { state.viewport = b.dataset.vp; applyViewport(); });
+}
+
+$('annotate-btn').addEventListener('click', () => applyDrawer('comments'));
+$('tokens-btn').addEventListener('click', () => applyDrawer('tokens'));
+$('drawer-close').addEventListener('click', () => applyDrawer(state.drawer));
+
+$('pick-toggle').addEventListener('click', () => {
+  state.pickMode = !state.pickMode;
+  $('pick-toggle').setAttribute('aria-pressed', String(state.pickMode));
+  $('pick-toggle').classList.toggle('active-accent', state.pickMode);
+  $('pick-toggle').textContent = state.pickMode ? '退出点选模式（正在监听点击）' : '开启「指哪改哪」元素点选';
+  if (state.pickMode) {
+    if (state.mode !== 'preview') { state.mode = 'preview'; applyMode(); }
+    attachPicker();
+  } else {
+    detachPicker();
+  }
+});
+
+$('comment-cancel').addEventListener('click', () => { $('comment-composer').hidden = true; state.picked = null; });
+$('comment-save').addEventListener('click', async () => {
+  const note = $('comment-note').value.trim();
+  if (!note || !state.picked) return;
+  try {
+    await apiPost('/api/comments', {
+      action: 'add',
+      project: state.project,
+      file: state.file,
+      selector: state.picked.selector,
+      tag: state.picked.tag,
+      textExcerpt: state.picked.textExcerpt,
+      note,
+    });
+    $('comment-composer').hidden = true;
+    state.picked = null;
+    showToast('已保存视觉批注');
+    await loadComments();
+  } catch (err) { showToast(`保存批注失败：${err.message}`); }
+});
+
+$('copy-comments-prompt').addEventListener('click', async () => {
+  const openCount = state.comments.filter(c => c.status === 'open').length;
+  const text = `请读取原型库 projects/${state.project}/.comments.json 中针对 ${state.file} 的 ${openCount || '全部'} 条未解决（open）批注，按各条目的 selector 和 note 逐一修改页面，修改完成后将对应批注 status 更新为 resolved。`;
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast('已复制批注修改指令，直接发给 Agent 即可');
+  } catch {
+    showToast('剪贴板不可用，请手动告知 Agent 读取 .comments.json');
+  }
+});
+
+for (const b of $('theme-seg').querySelectorAll('button')) {
+  b.addEventListener('click', () => {
+    try {
+      $('preview-frame').contentDocument.documentElement.dataset.theme = b.dataset.theme;
+      for (const item of $('theme-seg').querySelectorAll('button')) {
+        item.setAttribute('aria-pressed', String(item === b));
+      }
+    } catch {}
+  });
+}
+
+$('tokens-reset').addEventListener('click', () => {
+  try {
+    $('preview-frame').contentWindow.postMessage({ type: 'ui-prototype:reset-tokens' }, location.origin);
+    loadArtifact(Date.now());
+  } catch {}
+});
+async function saveTokens(saveAsNewVersion) {
+  if (!Object.keys(state.tokenDraft).length) { showToast('尚未调整任何参数'); return; }
+  try {
+    const res = await apiPost('/api/tokens', {
+      project: state.project,
+      file: state.file,
+      tokens: state.tokenDraft,
+      saveAsNewVersion,
+    });
+    if (res.file !== state.file) {
+      showToast(`已保存为新版本：${res.file}`);
+      location.href = res.viewerUrl;
+    } else {
+      showToast('已将参数写回当前源码');
+      await boot(false);
+    }
+  } catch (err) { showToast(`写回失败：${err.message}`); }
+}
+$('tokens-save').addEventListener('click', () => saveTokens(false));
+$('tokens-save-new').addEventListener('click', () => saveTokens(true));
+
+$('reset-storage-btn').addEventListener('click', () => {
+  try {
+    $('preview-frame').contentWindow.postMessage({ type: 'ui-prototype:reset-storage' }, location.origin);
+    showToast('已重置当前作品的本地演示数据');
+  } catch { showToast('重置失败'); }
+});
+
+$('export-btn').addEventListener('click', e => {
+  e.stopPropagation();
+  const next = $('export-menu').hidden;
+  $('export-menu').hidden = !next;
+  $('export-btn').setAttribute('aria-expanded', String(next));
+});
+document.addEventListener('click', () => {
+  $('export-menu').hidden = true;
+  $('export-btn').setAttribute('aria-expanded', 'false');
+});
+$('exp-print').addEventListener('click', () => {
+  try {
+    $('preview-frame').contentWindow.focus();
+    $('preview-frame').contentWindow.print();
+  } catch { showToast('请先切换到预览视图再打印'); }
+});
+
+$('copy-code-btn').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(state.sourceCode);
+    showToast('已复制完整 HTML 源码');
+  } catch { showToast('复制失败'); }
+});
+
+boot(false).then(connectSSE).catch(() => {
+  $('preview-shell').innerHTML = '<div class="empty-err"><h2>读取索引失败</h2><p>请通过 serve.py 本地服务访问。</p></div>';
+});
+</script>
+</body>
+</html>

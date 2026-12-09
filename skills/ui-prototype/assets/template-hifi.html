@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-kind="hifi" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>高保真示例 · 工作区设置</title>
+<meta name="description" content="高保真工作区设置原型：浅色/深色/系统主题即时预览、本地模拟保存与取消回滚，并支持工作台变量调参。">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  :root {
+    color-scheme: light;
+    --bg: #f5f5fa;
+    --surface: #ffffff;
+    --surface-2: #f0f0f7;
+    --line: #dcdce8;
+    --line-subtle: #e9e9f2;
+    --fg: #181826;
+    --muted: #606076;
+    --brand: #6554df;
+    --brand-hover: #5342cc;
+    --brand-soft: #eeebff;
+    --focus: #6554df;
+    --track: #8b8ba0;
+    --ok: #1f7a4c;
+    --ok-soft: #eaf7f0;
+    --warn: #9a5b13;
+    --warn-soft: #fdf4e7;
+    --shadow-sm: 0 1px 2px rgba(24, 24, 38, 0.04), 0 4px 14px rgba(24, 24, 38, 0.04);
+    --radius: 14px;
+    --control-radius: 10px;
+    --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Segoe UI", sans-serif;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0d0d11;
+    --surface: #16161e;
+    --surface-2: #20202b;
+    --line: #323242;
+    --line-subtle: #272736;
+    --fg: #f4f4f9;
+    --muted: #a6a6bc;
+    --brand: #7b6cf6;
+    --brand-hover: #6a5ae6;
+    --brand-soft: #252044;
+    --focus: #b4a9ff;
+    --track: #5b5b70;
+    --ok: #5cd494;
+    --ok-soft: #142c21;
+    --warn: #f2b76b;
+    --warn-soft: #2e2213;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25), 0 8px 24px rgba(0, 0, 0, 0.22);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root[data-theme="system"] {
+      color-scheme: dark;
+      --bg: #0d0d11;
+      --surface: #16161e;
+      --surface-2: #20202b;
+      --line: #323242;
+      --line-subtle: #272736;
+      --fg: #f4f4f9;
+      --muted: #a6a6bc;
+      --brand: #7b6cf6;
+      --brand-hover: #6a5ae6;
+      --brand-soft: #252044;
+      --focus: #b4a9ff;
+      --track: #5b5b70;
+      --ok: #5cd494;
+      --ok-soft: #142c21;
+      --warn: #f2b76b;
+      --warn-soft: #2e2213;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25), 0 8px 24px rgba(0, 0, 0, 0.22);
+    }
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font: 14px/1.6 var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  a, button, input { -webkit-tap-highlight-color: transparent; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 248px minmax(0, 1fr);
+    min-height: 100vh;
+  }
+
+  /* 侧边导航 */
+  aside {
+    padding: 28px 18px 24px;
+    border-right: 1px solid var(--line);
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .brand-row {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 4px 8px;
+  }
+  .brand-logo {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--brand);
+    color: #ffffff;
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--brand) 30%, transparent);
+  }
+  .brand-meta { min-width: 0; }
+  .brand { font-weight: 700; font-size: 16px; letter-spacing: -0.02em; margin: 0; }
+  .workspace { color: var(--muted); font-size: 12px; margin: 2px 0 0; }
+
+  .nav-heading {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin: 0 0 8px;
+    padding: 0 10px;
+  }
+  nav { display: grid; gap: 4px; }
+  nav a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 42px;
+    color: var(--muted);
+    text-decoration: none;
+    padding: 9px 12px;
+    border-radius: var(--control-radius);
+    font-weight: 500;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  nav a svg { width: 16px; height: 16px; flex: none; opacity: 0.85; }
+  nav a:hover { background: var(--surface-2); color: var(--fg); }
+  nav a[aria-current="location"] {
+    background: color-mix(in srgb, var(--brand) 12%, var(--surface));
+    color: var(--brand);
+  }
+  nav a:active { background: var(--line-subtle); }
+
+  .aside-foot {
+    margin-top: auto;
+    padding: 12px;
+    border-radius: var(--control-radius);
+    background: var(--surface-2);
+    border: 1px solid var(--line-subtle);
+    font-size: 12px;
+    color: var(--muted);
+    display: grid;
+    gap: 6px;
+  }
+  .aside-foot strong { color: var(--fg); font-weight: 600; }
+
+  /* 主内容区域 */
+  main {
+    min-width: 0;
+    width: 100%;
+    max-width: 880px;
+    padding: 44px 48px 64px;
+  }
+  .page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px 20px;
+    margin-bottom: 28px;
+  }
+  .eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--brand);
+    margin: 0 0 6px;
+  }
+  h1 {
+    font-size: 28px;
+    line-height: 1.25;
+    margin: 0 0 6px;
+    letter-spacing: -0.03em;
+  }
+  .lead { color: var(--muted); margin: 0; font-size: 14px; }
+  .state-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .state-pill .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--brand);
+  }
+  .state-pill[data-state="dirty"] {
+    background: var(--warn-soft);
+    border-color: color-mix(in srgb, var(--warn) 35%, var(--line));
+    color: var(--warn);
+  }
+  .state-pill[data-state="dirty"] .dot { background: var(--warn); }
+  .state-pill[data-state="saved"] {
+    background: var(--ok-soft);
+    border-color: color-mix(in srgb, var(--ok) 35%, var(--line));
+    color: var(--ok);
+  }
+  .state-pill[data-state="saved"] .dot { background: var(--ok); }
+
+  /* 卡片分区 */
+  section {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 20px;
+    scroll-margin-top: 24px;
+  }
+  .sec-head {
+    padding: 20px 24px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+  h2 { font-size: 16px; line-height: 1.4; letter-spacing: -0.01em; margin: 0 0 3px; }
+  .sec-head p, .hint { color: var(--muted); font-size: 12.5px; margin: 0; }
+  .sec-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--muted);
+  }
+
+  /* 实时资料预览条 */
+  .identity-preview {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 24px;
+    border-top: 1px solid var(--line-subtle);
+    background: color-mix(in srgb, var(--surface-2) 55%, var(--surface));
+  }
+  .avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--brand) 16%, var(--surface));
+    border: 1px solid color-mix(in srgb, var(--brand) 30%, var(--line));
+    color: var(--brand);
+    font-weight: 700;
+    font-size: 16px;
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+  }
+  .identity-info { min-width: 0; }
+  .identity-name { font-weight: 600; font-size: 14.5px; margin: 0; overflow-wrap: anywhere; }
+  .identity-email { color: var(--muted); font-size: 12.5px; margin: 2px 0 0; overflow-wrap: anywhere; }
+
+  /* 表单行 */
+  .field {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 18px 24px;
+    border-top: 1px solid var(--line-subtle);
+  }
+  .field > div { min-width: 0; }
+  .field-label { font-weight: 500; color: var(--fg); }
+  .hint { margin-top: 3px; }
+
+  input[type="text"], input[type="email"] {
+    width: 272px;
+    max-width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    font: inherit;
+    color: var(--fg);
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: var(--control-radius);
+    padding: 10px 13px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  }
+  input[type="text"]:hover, input[type="email"]:hover { border-color: var(--muted); }
+  input[type="text"]:focus, input[type="email"]:focus {
+    outline: none;
+    background: var(--surface);
+    border-color: var(--focus);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 20%, transparent);
+  }
+
+  /* 开关 */
+  .switch {
+    position: relative;
+    flex: 0 0 48px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+  }
+  .switch input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .track {
+    width: 44px;
+    height: 26px;
+    border-radius: 999px;
+    background: var(--track);
+    pointer-events: none;
+    transition: background-color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .track::after {
+    content: "";
+    display: block;
+    width: 20px;
+    height: 20px;
+    margin: 3px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    transition: transform 0.16s ease;
+  }
+  .switch input:checked + .track { background: var(--brand); }
+  .switch input:checked + .track::after { transform: translateX(18px); }
+  .switch input:focus-visible + .track { outline: 2px solid var(--focus); outline-offset: 4px; }
+  .switch:hover .track { box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 16%, transparent); }
+  .switch:active .track { opacity: 0.85; }
+
+  /* 外观主题选择卡 */
+  fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+  .theme-field { padding: 4px 24px 24px; }
+  legend { margin-bottom: 12px; font-weight: 500; font-size: 13.5px; color: var(--fg); }
+  .seg {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .seg label { position: relative; cursor: pointer; display: block; min-width: 0; }
+  .seg input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    cursor: pointer;
+  }
+  .theme-card {
+    display: grid;
+    gap: 10px;
+    padding: 12px;
+    border: 1.5px solid var(--line);
+    border-radius: var(--control-radius);
+    background: var(--surface-2);
+    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .theme-swatch {
+    height: 44px;
+    border-radius: 7px;
+    border: 1px solid rgba(128, 128, 150, 0.25);
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .theme-swatch-light { background: #f5f5fa; }
+  .theme-swatch-dark { background: #0d0d11; }
+  .theme-swatch-system { background: linear-gradient(125deg, #f5f5fa 50%, #0d0d11 50%); }
+  .swatch-line { height: 6px; width: 58%; border-radius: 99px; opacity: 0.85; }
+  .theme-swatch-light .swatch-line { background: #6554df; }
+  .theme-swatch-dark .swatch-line { background: #7b6cf6; }
+  .theme-swatch-system .swatch-line { background: #6554df; }
+  .swatch-sub { height: 5px; width: 38%; border-radius: 99px; background: rgba(128, 128, 150, 0.45); }
+  .theme-name {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .theme-check {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1.5px solid var(--line);
+    background: var(--surface);
+  }
+  .seg input:checked + .theme-card {
+    border-color: var(--brand);
+    background: color-mix(in srgb, var(--brand) 10%, var(--surface));
+    box-shadow: 0 0 0 1px var(--brand);
+  }
+  .seg input:checked + .theme-card .theme-check {
+    border-color: var(--brand);
+    background: var(--brand);
+    box-shadow: inset 0 0 0 3px var(--surface);
+  }
+  .seg input:focus-visible + .theme-card { outline: 2px solid var(--focus); outline-offset: 3px; }
+  .seg label:hover .theme-card { border-color: var(--muted); }
+
+  /* 底部操作栏 */
+  .actions-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 16px;
+    margin-top: 24px;
+  }
+  .actions-left { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+  button {
+    min-height: 44px;
+    font: inherit;
+    font-weight: 500;
+    padding: 10px 20px;
+    border-radius: var(--control-radius);
+    cursor: pointer;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--fg);
+    transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  }
+  button:hover { background: var(--surface-2); border-color: var(--muted); }
+  button:active { transform: translateY(1px); }
+  button.primary {
+    background: var(--brand);
+    border-color: var(--brand);
+    color: #ffffff;
+    font-weight: 600;
+    padding: 10px 22px;
+  }
+  button.primary:hover { background: var(--brand-hover); border-color: var(--brand-hover); }
+  button.ghost-mini {
+    min-height: 36px;
+    padding: 6px 12px;
+    font-size: 12.5px;
+    color: var(--brand);
+    border-color: color-mix(in srgb, var(--brand) 35%, var(--line));
+    background: color-mix(in srgb, var(--brand) 8%, var(--surface));
+  }
+  button.ghost-mini[hidden] { display: none; }
+
+  #save-status {
+    color: var(--muted);
+    margin: 14px 0 0;
+    font-size: 12.5px;
+  }
+
+  @media (max-width: 1000px) {
+    main { padding: 32px 24px 48px; }
+    .field.text-field { flex-direction: column; align-items: stretch; gap: 10px; }
+    .text-field input { width: 100%; }
+  }
+  @media (max-width: 720px) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    aside {
+      padding: 16px 20px;
+      border-right: 0;
+      border-bottom: 1px solid var(--line);
+      gap: 12px;
+    }
+    .brand-row { padding: 0; }
+    .nav-heading, .aside-foot { display: none; }
+    nav { display: flex; flex-wrap: wrap; gap: 6px; }
+    nav a { min-height: 40px; padding: 8px 12px; }
+    main { padding: 24px 18px 44px; }
+    h1 { font-size: 24px; }
+    .sec-head, .identity-preview, .field { padding-left: 18px; padding-right: 18px; }
+    .theme-field { padding: 4px 18px 18px; }
+    .seg { grid-template-columns: minmax(0, 1fr); }
+    .actions-bar { flex-direction: column; align-items: stretch; }
+    .actions { width: 100%; }
+    .actions button { flex: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <div class="brand-row">
+      <span class="brand-logo" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/>
+          <path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>
+        </svg>
+      </span>
+      <div class="brand-meta">
+        <p class="brand">Nebula</p>
+        <p class="workspace">设计工作区 · 偏好设置</p>
+      </div>
+    </div>
+
+    <div>
+      <p class="nav-heading">设置分组</p>
+      <nav aria-label="设置区块">
+        <a href="#profile" aria-current="location">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.8-3.6 5-5 8-5s6.2 1.4 8 5"/></svg>
+          <span>基本资料</span>
+        </a>
+        <a href="#notifications">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 10-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+          <span>通知偏好</span>
+        </a>
+        <a href="#appearance">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+          <span>外观主题</span>
+        </a>
+      </nav>
+    </div>
+
+    <div class="aside-foot">
+      <strong>本地演示边界</strong>
+      <span>支持即时主题预览、取消回滚与工作台变量调参；不会向远端服务器发送数据。</span>
+    </div>
+  </aside>
+
+  <main>
+    <header class="page-header">
+      <div>
+        <p class="eyebrow">WORKSPACE PREFERENCES</p>
+        <h1>工作区设置</h1>
+        <p class="lead">管理成员信息、任务提醒节奏与界面配色，使工作环境保持清晰专注。</p>
+      </div>
+      <span class="state-pill" id="state-pill" data-state="clean">
+        <span class="dot" aria-hidden="true"></span>
+        <span id="state-pill-text">本地交互原型</span>
+      </span>
+    </header>
+
+    <!-- dialog 方法防止禁用脚本时误触网络提交，仅演示本地状态。 -->
+    <form id="settings-form" method="dialog">
+      <section id="profile" aria-labelledby="profile-title">
+        <div class="sec-head">
+          <div>
+            <h2 id="profile-title">基本资料</h2>
+            <p>修改后将在成员预览卡中即时反馈，仅用于原型交互展示。</p>
+          </div>
+          <span class="sec-badge">示例资料</span>
+        </div>
+        <div class="identity-preview" aria-live="polite">
+          <span class="avatar" id="preview-avatar" aria-hidden="true">示</span>
+          <div class="identity-info">
+            <p class="identity-name" id="preview-name">示例成员</p>
+            <p class="identity-email" id="preview-email">demo@example.com</p>
+          </div>
+        </div>
+        <div class="field text-field">
+          <div>
+            <label class="field-label" for="display-name">显示名称</label>
+            <p class="hint" id="name-hint">必填，最多 32 个字符；请使用虚构演示名称。</p>
+          </div>
+          <input id="display-name" name="displayName" type="text" value="示例成员" maxlength="32" required autocomplete="off" aria-describedby="name-hint">
+        </div>
+        <div class="field text-field">
+          <div>
+            <label class="field-label" for="email">联系邮箱</label>
+            <p class="hint" id="email-hint">仅用于格式校验与排版，不会触发邮件发送。</p>
+          </div>
+          <input id="email" name="email" type="email" value="demo@example.com" required autocomplete="off" aria-describedby="email-hint">
+        </div>
+      </section>
+
+      <section id="notifications" aria-labelledby="notifications-title">
+        <div class="sec-head">
+          <div>
+            <h2 id="notifications-title">通知偏好</h2>
+            <p>按事件级别控制提醒频率，减少工作流中的无关打扰。</p>
+          </div>
+        </div>
+        <div class="field">
+          <div>
+            <label class="field-label" for="build">构建完成通知</label>
+            <p class="hint" id="build-hint">自动化流水线执行结束时发送站内提醒</p>
+          </div>
+          <span class="switch">
+            <input id="build" name="notifyBuild" type="checkbox" role="switch" checked aria-describedby="build-hint">
+            <span class="track" aria-hidden="true"></span>
+          </span>
+        </div>
+        <div class="field">
+          <div>
+            <label class="field-label" for="failure">失败告警</label>
+            <p class="hint" id="failure-hint">关键构建或发布检查失败时立即提醒</p>
+          </div>
+          <span class="switch">
+            <input id="failure" name="notifyFailure" type="checkbox" role="switch" checked aria-describedby="failure-hint">
+            <span class="track" aria-hidden="true"></span>
+          </span>
+        </div>
+        <div class="field">
+          <div>
+            <label class="field-label" for="weekly">每周动态摘要</label>
+            <p class="hint" id="weekly-hint">每周一上午汇总评审进度与未解决批注</p>
+          </div>
+          <span class="switch">
+            <input id="weekly" name="notifyWeekly" type="checkbox" role="switch" aria-describedby="weekly-hint">
+            <span class="track" aria-hidden="true"></span>
+          </span>
+        </div>
+      </section>
+
+      <section id="appearance" aria-labelledby="appearance-title">
+        <div class="sec-head">
+          <div>
+            <h2 id="appearance-title">外观主题</h2>
+            <p id="theme-hint">切换后立即预览；选择「系统」将实时跟随操作系统浅深色偏好。</p>
+          </div>
+        </div>
+        <fieldset class="theme-field" aria-describedby="theme-hint">
+          <legend>配色模式</legend>
+          <div class="seg">
+            <label>
+              <input type="radio" name="theme" value="light" checked>
+              <span class="theme-card">
+                <span class="theme-swatch theme-swatch-light" aria-hidden="true"><span class="swatch-line"></span><span class="swatch-sub"></span></span>
+                <span class="theme-name"><span>浅色</span><span class="theme-check" aria-hidden="true"></span></span>
+              </span>
+            </label>
+            <label>
+              <input type="radio" name="theme" value="dark">
+              <span class="theme-card">
+                <span class="theme-swatch theme-swatch-dark" aria-hidden="true"><span class="swatch-line"></span><span class="swatch-sub"></span></span>
+                <span class="theme-name"><span>深色</span><span class="theme-check" aria-hidden="true"></span></span>
+              </span>
+            </label>
+            <label>
+              <input type="radio" name="theme" value="system">
+              <span class="theme-card">
+                <span class="theme-swatch theme-swatch-system" aria-hidden="true"><span class="swatch-line"></span><span class="swatch-sub"></span></span>
+                <span class="theme-name"><span>系统</span><span class="theme-check" aria-hidden="true"></span></span>
+              </span>
+            </label>
+          </div>
+        </fieldset>
+      </section>
+
+      <div class="actions-bar">
+        <div class="actions-left">
+          <button type="button" class="ghost-mini" id="load-stored" hidden>加载上次本地保存</button>
+        </div>
+        <div class="actions">
+          <button type="reset">取消更改</button>
+          <button class="primary" type="submit">保存更改</button>
+        </div>
+      </div>
+      <p id="save-status" role="status" aria-live="polite" aria-atomic="true">当前为初始示例配置。修改后可即时预览，不会提交服务器。</p>
+    </form>
+
+    <noscript><p>启用 JavaScript 后可体验主题实时预览、本地保存与取消回滚；此表单不会向服务器提交。</p></noscript>
+  </main>
+</div>
+
+<script src="/_vendor/artifact-sdk.js"></script>
+<script>
+  (() => {
+    const form = document.getElementById('settings-form');
+    const statusEl = document.getElementById('save-status');
+    const statePill = document.getElementById('state-pill');
+    const statePillText = document.getElementById('state-pill-text');
+    const previewAvatar = document.getElementById('preview-avatar');
+    const previewName = document.getElementById('preview-name');
+    const previewEmail = document.getElementById('preview-email');
+    const loadStoredBtn = document.getElementById('load-stored');
+    const fields = form.elements;
+    let hasSaved = false;
+
+    /** 读取当前表单全部字段快照。 */
+    function readSettings() {
+      return {
+        displayName: fields.namedItem('displayName').value,
+        email: fields.namedItem('email').value,
+        notifyBuild: fields.namedItem('notifyBuild').checked,
+        notifyFailure: fields.namedItem('notifyFailure').checked,
+        notifyWeekly: fields.namedItem('notifyWeekly').checked,
+        theme: fields.namedItem('theme').value,
+      };
+    }
+
+    let savedSettings = readSettings();
+
+    /** 更新资料预览条展示。 */
+    function renderIdentityPreview(settings) {
+      const cleanName = settings.displayName.trim() || '未命名成员';
+      previewName.textContent = cleanName;
+      previewEmail.textContent = settings.email.trim() || 'demo@example.com';
+      previewAvatar.textContent = cleanName.slice(0, 1).toUpperCase();
+    }
+
+    /** 设置顶部状态胶囊样式与文案。 */
+    function setStatePill(state, text) {
+      statePill.dataset.state = state;
+      statePillText.textContent = text;
+    }
+
+    /** 将给定快照完整恢复到表单控件与页面主题。 */
+    function restoreSettings(settings) {
+      fields.namedItem('displayName').value = settings.displayName;
+      fields.namedItem('email').value = settings.email;
+      ['notifyBuild', 'notifyFailure', 'notifyWeekly'].forEach(name => {
+        fields.namedItem(name).checked = Boolean(settings[name]);
+      });
+      fields.namedItem('theme').value = settings.theme;
+      document.documentElement.dataset.theme = settings.theme;
+      renderIdentityPreview(settings);
+    }
+
+    /** 输入或选择变化时实时预览主题并标记脏状态。 */
+    function previewSettings() {
+      const current = readSettings();
+      document.documentElement.dataset.theme = current.theme;
+      renderIdentityPreview(current);
+      const dirty = JSON.stringify(current) !== JSON.stringify(savedSettings);
+      if (dirty) {
+        setStatePill('dirty', '有未保存更改');
+        statusEl.textContent = '有未保存的更改。主题与资料已即时预览；点击「取消更改」可恢复，未提交服务器。';
+      } else {
+        setStatePill(hasSaved ? 'saved' : 'clean', hasSaved ? '已本地保存' : '本地交互原型');
+        statusEl.textContent = '当前内容与保存基准一致，未提交服务器。';
+      }
+    }
+
+    form.addEventListener('input', previewSettings);
+    form.addEventListener('change', previewSettings);
+
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      savedSettings = readSettings();
+      hasSaved = true;
+      renderIdentityPreview(savedSettings);
+      setStatePill('saved', '已本地保存');
+      if (window.ArtifactStorage && typeof window.ArtifactStorage.set === 'function') {
+        window.ArtifactStorage.set('workspaceSettings', savedSettings);
+        loadStoredBtn.hidden = true;
+        statusEl.textContent = '已模拟保存至本地演示存储，未提交服务器。';
+      } else {
+        statusEl.textContent = '已模拟保存到当前页面内存，未提交服务器。';
+      }
+    });
+
+    form.addEventListener('reset', event => {
+      event.preventDefault();
+      restoreSettings(savedSettings);
+      setStatePill(hasSaved ? 'saved' : 'clean', hasSaved ? '已本地保存' : '本地交互原型');
+      statusEl.textContent = hasSaved
+        ? '已取消更改，恢复最近一次在本页保存的内容与主题。未提交服务器。'
+        : '已取消更改，恢复初始示例内容与主题。未提交服务器。';
+    });
+
+    // 若工作台本地存储已有历史演示快照，提供显式按需加载入口，不干扰初始浅色冷启动。
+    if (window.ArtifactStorage && typeof window.ArtifactStorage.get === 'function') {
+      const cached = window.ArtifactStorage.get('workspaceSettings');
+      if (cached && typeof cached === 'object' && cached.theme) {
+        loadStoredBtn.hidden = false;
+        loadStoredBtn.addEventListener('click', () => {
+          savedSettings = { ...savedSettings, ...cached };
+          hasSaved = true;
+          restoreSettings(savedSettings);
+          loadStoredBtn.hidden = true;
+          setStatePill('saved', '已载入本地快照');
+          statusEl.textContent = '已载入上次本地演示保存的配置，未提交服务器。';
+        });
+      }
+    }
+
+    const navLinks = [...document.querySelectorAll('nav a')];
+    navLinks.forEach(link => {
+      link.addEventListener('click', () => {
+        navLinks.forEach(item => item.removeAttribute('aria-current'));
+        link.setAttribute('aria-current', 'location');
+      });
+    });
+
+    // 向工作台调参面板暴露核心品牌与几何变量。
+    window.ArtifactControls?.define([
+      { name: '--brand', label: '品牌主色', type: 'color' },
+      { name: '--bg', label: '页面底色', type: 'color' },
+      { name: '--surface', label: '卡片表面', type: 'color' },
+      { name: '--radius', label: '卡片圆角', type: 'range', min: 0, max: 24, step: 2, unit: 'px' },
+      { name: '--control-radius', label: '控件圆角', type: 'range', min: 2, max: 16, step: 2, unit: 'px' },
+    ]);
+  })();
+</script>
+</body>
+</html>
